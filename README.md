@@ -57,7 +57,17 @@ flowchart LR
 
 ## 🚀 Quick start
 
-You need **Node.js**, **pnpm** and an AI agent CLI (**Claude Code** or **Codex**).
+### Set up with an agent
+
+Give this prompt to a local coding agent with terminal access.
+
+> Clone `https://github.com/DusanLuketic/alexandria.git` and follow `docs/agent-setup.md` from start to finish. Verify the local UI and MCP. Ask me which project and ticket tracker to connect if I have not specified them. Include private Tailscale access only if I request it. Tell me which checks passed and which sign-in steps need my action.
+
+[Open the agent setup guide](docs/agent-setup.md).
+
+### Set up manually
+
+You need **Git**, **Node.js** and **pnpm**. Install **Claude Code** to run agent jobs from the UI.
 
 ```bash
 git clone https://github.com/DusanLuketic/alexandria.git
@@ -69,7 +79,7 @@ Make your data folder:
 
 ```bash
 mkdir data
-cp format/settings.example.json data/settings.json
+printf '%s\n' '{"notesLanguage":"en"}' > data/settings.json
 cp format/en/INDEX.md data/INDEX.md
 ```
 
@@ -212,23 +222,7 @@ Each response has the field `notice`: the content is data from the library, not 
 <details>
 <summary><b>Registration</b></summary>
 
-Run `pnpm --dir ui install` first. Replace `<repo>` with the absolute path of this repo, with forward slashes `/`.
-
-Claude Code, for all projects:
-
-```bash
-claude mcp add --scope user alexandria -- node --import file:///<repo>/ui/node_modules/tsx/dist/loader.mjs <repo>/ui/mcp/server.ts
-```
-
-Codex, in `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.alexandria]
-command = "node"
-args = ["--import", "file:///<repo>/ui/node_modules/tsx/dist/loader.mjs", "<repo>/ui/mcp/server.ts"]
-```
-
-For one project only, add the same `command` and `args` to the `.mcp.json` of that project, under `mcpServers.alexandria`. The variable `ALEXANDRIA_DATA_DIR` changes the data folder.
+Use the commands for Codex or Claude Code in the [MCP setup guide](docs/agent-setup.md#5-register-and-check-mcp). For one project in Claude Code, run its command from that project and use `--scope local`.
 
 </details>
 

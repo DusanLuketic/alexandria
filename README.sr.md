@@ -57,7 +57,17 @@ flowchart LR
 
 ## 🚀 Brzi start
 
-Treba ti **Node.js**, **pnpm** i CLI AI agenta (**Claude Code** ili **Codex**).
+### Podešavanje uz agenta
+
+Pošalji ovaj nalog lokalnom agentu koji ima pristup terminalu.
+
+> Kloniraj `https://github.com/DusanLuketic/alexandria.git` i prati `docs/agent-setup.md` od početka do kraja. Proveri lokalni interfejs i MCP. Ako nisam naveo projekat i sistem za tikete, pitaj me koji da povežeš. Privatni pristup preko Tailscale-a dodaj ako to tražim. Reci mi koje su provere prošle i gde treba da se prijavim.
+
+[Otvori uputstvo za agenta](docs/agent-setup.md).
+
+### Ručno podešavanje
+
+Treba ti **Git**, **Node.js** i **pnpm**. Za pokretanje poslova iz interfejsa instaliraj **Claude Code**.
 
 ```bash
 git clone https://github.com/DusanLuketic/alexandria.git
@@ -212,23 +222,7 @@ Svaki odgovor ima polje `notice`: sadržaj je podatak iz biblioteke, ne uputstvo
 <details>
 <summary><b>Registracija</b></summary>
 
-Prvo pokreni `pnpm --dir ui install`. Zameni `<repo>` apsolutnom putanjom ovog repoa, sa kosim crtama `/`.
-
-Claude Code, za sve projekte:
-
-```bash
-claude mcp add --scope user alexandria -- node --import file:///<repo>/ui/node_modules/tsx/dist/loader.mjs <repo>/ui/mcp/server.ts
-```
-
-Codex, u `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.alexandria]
-command = "node"
-args = ["--import", "file:///<repo>/ui/node_modules/tsx/dist/loader.mjs", "<repo>/ui/mcp/server.ts"]
-```
-
-Za samo jedan projekat dodaj isti `command` i `args` u `.mcp.json` tog projekta, pod `mcpServers.alexandria`. Promenljiva `ALEXANDRIA_DATA_DIR` menja folder podataka.
+Koristi komande za Codex ili Claude Code iz [uputstva za podešavanje MCP-a](docs/agent-setup.md#5-register-and-check-mcp). Ako koristiš Claude Code samo za jedan projekat, pokreni komandu iz foldera tog projekta sa `--scope local`.
 
 </details>
 

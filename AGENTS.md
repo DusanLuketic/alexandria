@@ -2,6 +2,8 @@
 
 Alexandria is a local knowledge library for YouTube videos. For each video, it keeps the transcript and a structured note. It merges the lasting insights by topic, and it gives improvement proposals for the projects in `projects.json`.
 
+For installation from a fresh clone, project and ticket tracker setup, MCP registration or private Tailscale access, follow [Agent setup](docs/agent-setup.md).
+
 ## Data folder
 
 The library data is not in this repo. It is in the data folder:
