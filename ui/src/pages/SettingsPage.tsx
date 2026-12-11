@@ -11,7 +11,14 @@ import { loadVideoSettings, saveVideoSettings } from '@/jobs/agentJobStore'
 
 const PROVIDERS: Record<VideoAgent, string> = { claude: 'Anthropic · Claude Code', codex: 'OpenAI · Codex' }
 const MODELS: Record<VideoAgent, Record<string, string>> = {
-  claude: { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' },
+  claude: {
+    'claude-sonnet-5-5': 'Sonnet 5.5',
+    'claude-opus-5-5': 'Opus 5.5',
+    'claude-haiku-5-5': 'Haiku 5.5',
+    sonnet: m.jobs.settings.automaticModelVersion('Sonnet'),
+    opus: m.jobs.settings.automaticModelVersion('Opus'),
+    haiku: m.jobs.settings.automaticModelVersion('Haiku'),
+  },
   codex: {
     'gpt-6.2-sol': 'GPT‑6.2 Sol',
     'gpt-6.2-astra': 'GPT‑6.2 Astra',
