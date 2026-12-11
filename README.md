@@ -24,6 +24,33 @@ You watch a great 40-minute video. One week later, you remember one sentence. �
 
 **Alexandria fixes that.** You give a video link to an AI agent. The agent saves the full transcript, writes a structured note with timestamps, and adds each lasting insight to a topic file. Over time, the topics grow into your own knowledge base: searchable, linked, and on your disk.
 
+## Try it with sample data
+
+The [sample library](examples/library/INDEX.md) has two video notes with timestamps and one shared topic about instructions for coding agents. You can browse it without installing Claude Code or Codex.
+
+With Git, Node.js and pnpm installed, run these commands in a new terminal:
+
+```bash
+git clone https://github.com/DusanLuketic/alexandria.git
+cd alexandria
+pnpm --dir ui install
+```
+
+On macOS or Linux:
+
+```bash
+ALEXANDRIA_DATA_DIR=examples/library pnpm --dir ui dev
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:ALEXANDRIA_DATA_DIR = 'examples/library'
+pnpm --dir ui dev
+```
+
+Open the URL printed in the terminal, usually [http://localhost:5173](http://localhost:5173). Open a note to jump to a timestamp. Select **Topics → Project instructions for coding agents** to see insights from both videos. Close the demo terminal before setting up your own library.
+
 ## ✨ What you get
 
 | | |
@@ -96,7 +123,7 @@ Open **http://localhost:5173**. Click **Add video**, paste a YouTube link, and w
 
 ## 🗂️ Where your data lives
 
-The repo has only the code, the rules and the templates. Your library is in a separate **data folder**:
+The repo includes the code, the rules, the templates and the sample library. Your library is in a separate **data folder**:
 
 - The default is `data/` in the root of the repo. Git ignores it.
 - The variable `ALEXANDRIA_DATA_DIR` gives a different path. A relative path starts at the root of the repo. The UI, the agent jobs and the MCP server read the same variable.

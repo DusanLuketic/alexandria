@@ -24,6 +24,33 @@ Pogledaš odličan video od 40 minuta. Posle nedelju dana pamtiš jednu rečenic
 
 **Alexandria to rešava.** AI agentu daš link ka videu. Agent sačuva ceo transkript, napiše strukturisanu belešku sa vremenima i upiše svako trajno saznanje u fajl teme. Teme vremenom rastu u tvoju bazu znanja: pretraživu, povezanu i na tvom disku.
 
+## Probaj sa primerom biblioteke
+
+[Primer biblioteke](examples/library/INDEX.md) ima dve beleške na engleskom i jednu zajedničku temu o uputstvima za agente koji rade sa kodom. Za pregled ti nisu potrebni Claude Code ni Codex. Obe beleške imaju link do javnog videa i vremenske oznake. Primer je namenjen pregledu beleški i teme.
+
+Kada instaliraš Git, Node.js i pnpm, pokreni ove komande u novom terminalu:
+
+```bash
+git clone https://github.com/DusanLuketic/alexandria.git
+cd alexandria
+pnpm --dir ui install
+```
+
+Na macOS-u ili Linux-u pokreni:
+
+```bash
+ALEXANDRIA_DATA_DIR=examples/library pnpm --dir ui dev
+```
+
+U Windows PowerShell-u pokreni:
+
+```powershell
+$env:ALEXANDRIA_DATA_DIR = 'examples/library'
+pnpm --dir ui dev
+```
+
+Otvori adresu iz terminala. Obično je to [http://localhost:5173](http://localhost:5173). Iz beleške možeš da pređeš na određeni trenutak u videu. U meniju **Teme** izaberi **Project instructions for coding agents** da vidiš saznanja iz oba videa. Zatvori ovaj terminal pre podešavanja svoje biblioteke.
+
 ## ✨ Šta dobijaš
 
 | | |
@@ -96,7 +123,7 @@ Otvori **http://localhost:5173**. Klikni **Dodaj video**, nalepi YouTube link i 
 
 ## 🗂️ Gde su tvoji podaci
 
-Repo ima samo kod, pravila i šablone. Tvoja biblioteka je u posebnom **folderu podataka**:
+Repo sadrži kod, pravila, šablone i primer biblioteke. Tvoja biblioteka je u posebnom **folderu podataka**:
 
 - Podrazumevani folder je `data/` u korenu repoa. Git ga ignoriše.
 - Promenljiva `ALEXANDRIA_DATA_DIR` daje drugu putanju. Relativna putanja važi od korena repoa. Interfejs, agent poslovi i MCP server čitaju istu promenljivu.
