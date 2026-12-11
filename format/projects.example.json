@@ -1,0 +1,19 @@
+{
+  "projects": [
+    {
+      "key": "my-project",
+      "name": "My project",
+      "url": "https://github.com/owner/my-project",
+      "areas": [
+        "ai"
+      ],
+      "localPath": "C:\\Projects\\my-project",
+      "description": "A short description of the project for the agent that writes proposals.",
+      "evidence": [
+        "AGENTS.md",
+        "docs/adr/"
+      ],
+      "notes": "Special rules for the agent, for example what it must not read or run."
+    }
+  ]
+}

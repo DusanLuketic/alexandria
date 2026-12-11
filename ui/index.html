@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Alexandria: notes, topics and transcripts from YouTube videos." />
+    <meta name="theme-color" content="#15191e" />
+    <link rel="icon" href="./favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" sizes="any" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+    <title>Alexandria</title>
+    <script>
+      (function applyStoredTheme() {
+        var dark = true;
+        try {
+          var stored = localStorage.getItem('alexandria-tema');
+          if (stored === 'light') dark = false;
+          if (stored === 'system') dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        } catch (error) {
+          dark = true;
+        }
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        var themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', dark ? '#15191e' : '#f4f5f2');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

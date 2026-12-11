@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "alexandria-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "ui", "dev", "--port", "5173", "--strictPort"],
+      "port": 5173,
+      "autoPort": false
+    },
+    {
+      "name": "alexandria-ui-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "ui", "preview", "--port", "4173", "--strictPort"],
+      "port": 4173,
+      "autoPort": false
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+import type { Messages } from '../types'
+
+export const sr = {
+  status: { predlog: 'predlog', odobreno: 'odobreno', odbijeno: 'odbijeno', 'urađeno': 'urađeno' },
+  benefit: { visoka: 'Visoka korist', srednja: 'Srednja korist', niska: 'Niska korist' },
+  cost: { S: 'Cena S, do pola dana', M: 'Cena M, do dva dana', L: 'Cena L, duže ili više PR-ova' },
+  statusUnrecognized: 'Status nije prepoznat',
+  statusRaw: (raw: string) => `Status: ${raw || 'nije naveden'}`,
+  followsTicket: (id: string) => `Status prati tiket ${id}`,
+  benefitUnrecognized: 'Korist nije prepoznata',
+  benefitRaw: (raw: string) => `Korist: ${raw || 'nije navedena'}`,
+  costUnrecognized: 'Cena nije prepoznata',
+  costRaw: (raw: string) => `Cena: ${raw || 'nije navedena'}`,
+  newBadge: 'Novo',
+  newBadgeTitle: 'Predlog je dodat danas. Labela nestaje kada klikneš na predlog.',
+  ticket: (id: string) => `Tiket ${id}`,
+  opensInNewTab: '(otvara se u novom tabu)',
+  fields: {
+    decision: 'Odluka',
+    currentState: 'Stanje sada',
+    proposal: 'Predlog',
+    sources: 'Izvori',
+    risk: 'Rizik',
+  },
+  notStated: 'Nije navedeno.',
+}
+
+export const en: Messages<typeof sr> = {
+  status: { predlog: 'proposed', odobreno: 'approved', odbijeno: 'rejected', 'urađeno': 'done' },
+  benefit: { visoka: 'High benefit', srednja: 'Medium benefit', niska: 'Low benefit' },
+  cost: { S: 'Cost S, up to half a day', M: 'Cost M, up to two days', L: 'Cost L, longer or several PRs' },
+  statusUnrecognized: 'Status not recognized',
+  statusRaw: (raw) => `Status: ${raw || 'not set'}`,
+  followsTicket: (id) => `Status follows ticket ${id}`,
+  benefitUnrecognized: 'Benefit not recognized',
+  benefitRaw: (raw) => `Benefit: ${raw || 'not set'}`,
+  costUnrecognized: 'Cost not recognized',
+  costRaw: (raw) => `Cost: ${raw || 'not set'}`,
+  newBadge: 'New',
+  newBadgeTitle: 'This proposal was added today. The label goes away when you click the proposal.',
+  ticket: (id) => `Ticket ${id}`,
+  opensInNewTab: '(opens in a new tab)',
+  fields: {
+    decision: 'Decision',
+    currentState: 'Current state',
+    proposal: 'Proposal',
+    sources: 'Sources',
+    risk: 'Risk',
+  },
+  notStated: 'Not stated.',
+}
