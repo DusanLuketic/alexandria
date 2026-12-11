@@ -26,9 +26,9 @@ You watch a great 40-minute video. One week later, you remember one sentence. ðŸ
 
 ## Try it with sample data
 
-The [sample library](examples/library/INDEX.md) has two video notes with timestamps and one shared topic about instructions for coding agents. You can browse it without installing Claude Code or Codex.
+The demo shows how a lesson from a YouTube course becomes a concrete step for your project. The [sample library](examples/library/INDEX.md) has two timestamped notes and one shared topic. You can browse it without installing Claude Code or Codex.
 
-[![30-second demo of the shared topic, both video notes, and a jump to 10:34 in the source video](docs/media/alexandria-demo.gif)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
+[![30-second demo from a YouTube link to an actionable note, a source check at 55:17, and a shared topic](docs/media/alexandria-demo.gif)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
 
 [Download the 30-second demo with English narration (MP4)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
 

@@ -26,9 +26,9 @@ Pogledaš odličan video od 40 minuta. Posle nedelju dana pamtiš jednu rečenic
 
 ## Probaj sa primerom biblioteke
 
-[Primer biblioteke](examples/library/INDEX.md) ima dve beleške na engleskom i jednu zajedničku temu o uputstvima za agente koji rade sa kodom. Za pregled ti nisu potrebni Claude Code ni Codex. Obe beleške imaju link do javnog videa i vremenske oznake. Primer je namenjen pregledu beleški i teme.
+Demo prati jedno korisno saznanje iz YouTube kursa do beleške koja pokazuje kako možeš da ga primeniš u svom projektu. [Primer biblioteke](examples/library/INDEX.md) ima dve beleške na engleskom sa vremenskim oznakama i jednu zajedničku temu. Za pregled ti nisu potrebni Claude Code ni Codex.
 
-[![Demo od 30 sekundi prikazuje zajedničku temu, obe beleške i skok na 10:34 u izvornom videu](docs/media/alexandria-demo.gif)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
+[![Demo od 30 sekundi prikazuje put od YouTube linka do primenljivog saznanja, izvora na 55:17 i zajedničke teme](docs/media/alexandria-demo.gif)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
 
 [Preuzmi demo od 30 sekundi s naracijom na engleskom (MP4)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
 
