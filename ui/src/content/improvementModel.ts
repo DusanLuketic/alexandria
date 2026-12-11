@@ -49,6 +49,7 @@ export interface ImprovementProject {
   key: string
   title: string
   url: string | null
+  tracker: string
   path: string
   processedNotes: ProcessedNote[]
   proposals: Proposal[]
@@ -160,15 +161,15 @@ export function parseImprovementProject(key: string, source: string): Improvemen
     .map((proposal) => ({ ...proposal, createdDate: earliestProcessedDate(proposal.videoSlugs, processedNotes) }))
     .sort(compareProposals)
 
-  return { key, title, url: null, path, processedNotes, proposals }
+  return { key, title, url: null, tracker: '', path, processedNotes, proposals }
 }
 
 function withConfig(project: ImprovementProject, config: ProjectConfig): ImprovementProject {
-  return { ...project, title: config.name, url: config.url }
+  return { ...project, title: config.name, url: config.url, tracker: config.tracker }
 }
 
 function emptyProject(config: ProjectConfig): ImprovementProject {
-  return { key: config.key, title: config.name, url: config.url, path: `improvements/${config.key}.md`, processedNotes: [], proposals: [] }
+  return { key: config.key, title: config.name, url: config.url, tracker: config.tracker, path: `improvements/${config.key}.md`, processedNotes: [], proposals: [] }
 }
 
 export function buildImprovementProjects(sources: ReadonlyMap<string, string>, configured: readonly ProjectConfig[] = []): ImprovementProject[] {
@@ -186,6 +187,6 @@ export function buildImprovementProjects(sources: ReadonlyMap<string, string>, c
   return [...ordered, ...unconfigured]
 }
 
-export function ticketOrderText(proposal: Pick<Proposal, 'title' | 'projectKey'>): string {
-  return `Make a ticket for the proposal "${proposal.title}" for the project ${proposal.projectKey}. The proposal is in the file improvements/${proposal.projectKey}.md in Alexandria. Use the skill extract-improvements, section "Ticket for a proposal".`
+export function ticketOrderText(proposal: Pick<Proposal, 'title' | 'projectKey'>, tracker: string): string {
+  return `Make a ticket for the proposal "${proposal.title}" for the project ${proposal.projectKey}. The proposal is in the file improvements/${proposal.projectKey}.md in Alexandria. The ticket tracker of the project is "${tracker}". Use the skill extract-improvements, section "Ticket for a proposal".`
 }

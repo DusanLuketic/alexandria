@@ -58,7 +58,7 @@ Field rules:
 
 - **Title** is unique in the file. Compare proposals by the title and by the place of the change.
 - **Status** is one of: `proposed`, `approved`, `rejected`, `done`. The rules are in the section "Status lifecycle".
-- **Ticket** is an optional field, directly after `Status`. It is not there until the ticket exists. The agent writes it when it makes the ticket. It is one link. The link text is the number of the GitHub issue, for example `#123`. The ticket is in the GitHub Issues of the project repository. An old link to Linear (`FAB-<n>`, `LAK-<n>`) stays only for a ticket that was not moved to GitHub Issues because it was closed. For a moved ticket, the link goes to its issue.
+- **Ticket** is an optional field, directly after `Status`. It is not there until the ticket exists. The agent writes it when it makes the ticket. It is one link. The link text is the ticket id that the tracker shows, for example `#123` or `ENG-42`. The ticket is in the tracker that the field `tracker` of the project in `projects.json` gives. A project without `tracker` gets no tickets.
 - **Decision** is an optional field, after `Ticket` (or after `Status` when there is no ticket). It is there only when the status is `rejected` or `done`. It starts with the date of the decision, `YYYY-MM-DD`. For `rejected`, the reason comes after the date: one sentence on one line, at most 300 characters. The UI, the MCP tools and the ticket sync write this field. When a proposal goes back to `proposed` or `approved`, the field is deleted.
 - **Benefit** has anchors. `high`: it removes an error or a manual step that repeats in normal work. `medium`: it saves time or tokens, or it makes the result measurable, but the work is possible without it. `low`: the project already has a workaround that covers most cases. A gap without an observed failure is at most `medium`.
 - **Cost** includes the full change, with documentation, ADR and tests. `S` is up to half a day, `M` is up to two days, `L` is more, or more than one PR.
@@ -89,7 +89,7 @@ proposed ──► approved ──► done
 | `done` | `proposed`, `approved` |
 
 - A transition to `rejected` needs a reason in the field `Decision`.
-- The user changes the status of a proposal without a ticket: in the UI (the local dev server, `pnpm --dir ui dev`), with the MCP tool `set_proposal_status`, or by hand in the file. The UI and the MCP tool check the transition rules. A manual change in the file does not check them, so do not use it.
+- The user changes the status of a proposal without a GitHub ticket: in the UI (the local dev server, `pnpm --dir ui dev`), with the MCP tool `set_proposal_status`, or by hand in the file. The UI and the MCP tool check the transition rules. A manual change in the file does not check them, so do not use it.
 - The skill writes `proposed` for a new proposal. When it makes a ticket because the user asked for it, it sets `approved`. The request for a ticket is the approval.
 - The status of a proposal with a GitHub ticket follows the ticket. The UI and the MCP tool do not change it by hand. The sync (the button for the ticket sync in the UI, the MCP tool `sync_proposal_tickets`) reads the ticket state with `gh`:
 
@@ -99,7 +99,7 @@ proposed ──► approved ──► done
 | closed as completed (`completed`) | `done` |
 | closed as `not planned` or `duplicate` | `rejected` |
 
-- The UI does the sync one time when you open the improvements page. The sync does not apply to a ticket that is not a GitHub issue (an old link to Linear). For that ticket, the user changes the status.
+- The UI does the sync one time when you open the improvements page. The sync does not apply to a ticket that is not a GitHub issue, for example a ticket in Linear, Jira or GitLab. For that ticket, the user changes the status.
 - The UI and `list_proposals` without a status filter show only proposals with the status `proposed`. A proposal with a different status is visible under the filter for its status and through the link `?predlog=<id>`.
 
 ## Adding to an existing proposal

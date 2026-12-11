@@ -286,7 +286,7 @@ async function jobLaunch({ repoRoot, dataRoot }: LibraryRoots, request: AgentJob
   const project = await configuredProject(dataRoot, request.project)
   const folder = await projectFolder(project)
   const repositoryLines = [
-    ...(project === undefined ? [] : [`The project repository is ${project.url}.`]),
+    ...(project === undefined ? [] : [`The project repository is ${project.url}.`, `The ticket tracker of the project is "${project.tracker}".`]),
     ...(folder === null ? [] : [`The local copy of the project repository is ${folder}.`]),
   ]
   const folders = folder === null ? [dataRoot] : [dataRoot, folder]

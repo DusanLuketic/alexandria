@@ -58,7 +58,7 @@ Pravila polja:
 
 - **Naslov** je jedinstven u fajlu. Predlog se poredi po naslovu i po mestu promene.
 - **Status** je jedan od: `predlog`, `odobreno`, `odbijeno`, `urađeno`. Pravila su u odeljku „Životni ciklus statusa“.
-- **Tiket** je opcionalno polje, odmah posle `Status`. Nema ga dok tiket ne postoji. Agent ga upisuje kada napravi tiket. Jedan link; tekst linka je broj GitHub issue-a, na primer `#123`. Tiket je u GitHub Issues repoa projekta. Stari link ka Linear-u (`FAB-<n>`, `LAK-<n>`) ostaje samo za tiket koji nije prenet u GitHub Issues, jer je zatvoren. Za prenet tiket link vodi ka njegovom issue-u.
+- **Tiket** je opcionalno polje, odmah posle `Status`. Nema ga dok tiket ne postoji. Agent ga upisuje kada napravi tiket. Jedan link; tekst linka je oznaka tiketa koju tracker prikazuje, na primer `#123` ili `ENG-42`. Tiket je u trackeru koji daje polje `tracker` projekta u `projects.json`. Projekat bez polja `tracker` nema tikete.
 - **Odluka** je opcionalno polje, posle `Tiket` (ili posle `Status` kada tiketa nema). Postoji samo kada je status `odbijeno` ili `urađeno`. Počinje datumom odluke, `GGGG-MM-DD`. Za `odbijeno` posle datuma ide razlog, jedna rečenica u jednom redu, najviše 300 znakova. Interfejs, MCP alati i usklađivanje sa tiketom upisuju polje. Kada se predlog vrati u `predlog` ili `odobreno`, polje se briše.
 - **Korist** ima sidra. `visoka`: uklanja grešku ili ručni korak koji se ponavlja u običnom radu. `srednja`: štedi vreme ili tokene, ili čini rezultat merljivim, ali se posao može uraditi i bez toga. `niska`: projekat već ima zaobilaznicu koja pokriva većinu slučajeva. Praznina bez uočenog kvara je najviše `srednja`.
 - **Cena** računa celu izmenu, sa dokumentacijom, ADR-om i testovima. `S` je do pola dana, `M` do dva dana, `L` duže ili više PR-ova.
@@ -89,7 +89,7 @@ predlog ──► odobreno ──► urađeno
 | `urađeno` | `predlog`, `odobreno` |
 
 - Prelaz u `odbijeno` traži razlog u polju `Odluka`.
-- Status bez tiketa menja korisnik: u interfejsu (lokalna dev verzija, `pnpm --dir ui dev`), preko MCP alata `set_proposal_status` ili ručno u fajlu. Interfejs i MCP alat proveravaju pravila prelaza. Ručna izmena u fajlu ih ne proverava, zato je izbegavaj.
+- Status bez GitHub tiketa menja korisnik: u interfejsu (lokalna dev verzija, `pnpm --dir ui dev`), preko MCP alata `set_proposal_status` ili ručno u fajlu. Interfejs i MCP alat proveravaju pravila prelaza. Ručna izmena u fajlu ih ne proverava, zato je izbegavaj.
 - Skill piše `predlog` za nov predlog. Kada pravi tiket na zahtev korisnika, postavlja `odobreno`. Zahtev za tiket je odobrenje.
 - Status predloga sa GitHub tiketom prati tiket. Interfejs i MCP alat ga ne menjaju ručno. Usklađivanje (dugme „Uskladi sa tiketima“, MCP alat `sync_proposal_tickets`) čita stanje tiketa preko `gh`:
 
@@ -99,7 +99,7 @@ predlog ──► odobreno ──► urađeno
 | zatvoren kao završen (`completed`) | `urađeno` |
 | zatvoren kao `not planned` ili `duplicate` | `odbijeno` |
 
-- Interfejs radi usklađivanje jednom kada otvoriš stranicu „Poboljšanja“. Tiket koji nije GitHub issue (stari link ka Linear-u) ne prati usklađivanje. Za njega status menja korisnik.
+- Interfejs radi usklađivanje jednom kada otvoriš stranicu „Poboljšanja“. Tiket koji nije GitHub issue, na primer tiket u Linear-u, Jiri ili GitLab-u, ne prati usklađivanje. Za njega status menja korisnik.
 - Interfejs i `list_proposals` bez filtera statusa prikazuju samo predloge u statusu `predlog`. Predlog u drugom statusu je vidljiv pod filterom svog statusa i preko linka `?predlog=<id>`.
 
 ## Dopuna postojećeg predloga

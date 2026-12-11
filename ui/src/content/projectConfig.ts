@@ -14,6 +14,7 @@ export interface ProjectConfig {
   description: string
   evidence: string[]
   notes: string
+  tracker: string
 }
 
 export interface ProjectsConfig {
@@ -119,6 +120,7 @@ export function buildProject(
       description: input.description === undefined ? (existing?.description ?? '') : textField(input.description),
       evidence,
       notes: input.notes === undefined ? (existing?.notes ?? '') : textField(input.notes),
+      tracker: input.tracker === undefined ? (existing?.tracker ?? '') : textField(input.tracker),
     },
   }
 }
@@ -154,6 +156,7 @@ export function parseProjectsConfig(text: string | undefined, language: UiLangua
       description: textField(entry.description),
       evidence: entry.evidence as string[] | undefined,
       notes: textField(entry.notes),
+      tracker: textField(entry.tracker),
     }, undefined, language)
     if (!built.ok) errors.push(messages.entryError(index + 1, built.message))
     else if (projects.some((project) => project.key === built.project.key)) errors.push(messages.duplicateKey(built.project.key))
@@ -172,6 +175,7 @@ export function serializeProjectsConfig(config: ProjectsConfig): string {
     ...(project.description === '' ? {} : { description: project.description }),
     ...(project.evidence.length === 0 ? {} : { evidence: project.evidence }),
     ...(project.notes === '' ? {} : { notes: project.notes }),
+    ...(project.tracker === '' ? {} : { tracker: project.tracker }),
   }))
   return `${JSON.stringify({ projects }, null, 2)}\n`
 }

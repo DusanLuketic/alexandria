@@ -33,7 +33,7 @@ You watch a great 40-minute video. One week later, you remember one sentence. �
 | ⏱️ **Click a time, jump in the video** | The note and the transcript open the video at that second. |
 | 🔎 **Search everything** | Notes, topics, proposals and full transcripts. Press <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>. |
 | 🚩 **Marketing radar** | Each video gets a rating: `yes`, `partial` or `no`. A sales pitch disguised as a tutorial gets a red banner. |
-| 💡 **Ideas for your projects** | An agent reads the notes and your repos, and writes improvement proposals. One click makes a GitHub issue. |
+| 💡 **Ideas for your projects** | An agent reads the notes and your repos, and writes improvement proposals. One click makes a ticket in your tracker: GitHub, GitLab, Linear, Jira or other. |
 | 🔌 **MCP server** | Agents in your other projects can ask Alexandria questions. |
 | 🌍 **English and Serbian** | The UI has a language switch. Notes can be in either language. |
 | 📱 **Installable PWA** | Install it as an app. Read your notes offline. |
@@ -48,7 +48,7 @@ flowchart LR
     B --> D["📝 note.md"]
     B --> E["🧠 topics/*.md"]
     D --> F["💡 improvements/*.md"]
-    F --> G["🎫 GitHub issue"]
+    F --> G["🎫 Ticket in your tracker"]
     C & D & E & F --> H["🖥️ Local UI"]
     C & D & E & F --> I["🔌 MCP server"]
 ```
@@ -137,8 +137,9 @@ Tell Alexandria about your projects in `data/projects.json` (example: `format/pr
 | `description` | | A short description of the project for the agent. |
 | `evidence` | | The paths where the agent looks first. |
 | `notes` | | Special rules, for example what the agent must not read or run. |
+| `tracker` | | Where the agent makes tickets and how, in your words: `GitHub Issues in owner/repo`, `Linear, team ENG, through the Linear MCP`, `Jira project APP`. Without it, the project gets no tickets. |
 
-Then run the skill **`extract-improvements`** (from the UI, or ask your agent). The skill is in this repo: `.agents/skills/` for Codex and `.claude/skills/` for Claude. It writes proposals only. You decide what becomes a ticket. Tickets need the GitHub CLI `gh`.
+Then run the skill **`extract-improvements`** (from the UI, or ask your agent). The skill is in this repo: `.agents/skills/` for Codex and `.claude/skills/` for Claude. It writes proposals only. You decide what becomes a ticket. The agent makes the ticket in the project `tracker`, with the CLI or the MCP server that it has for that tracker. For a GitHub issue, the status of the proposal follows the issue automatically (needs `gh`). For other trackers, you change the status.
 
 You can also change the projects with the MCP tools `set_project` and `remove_project`.
 
@@ -162,7 +163,7 @@ You can also change the projects with the MCP tools `set_project` and `remove_pr
 
 - The jobs "add video" and "remove video" use the model Sonnet. The job "extract proposals" uses the model Opus with the effort level `high`. The job "create ticket" uses the model Opus.
 - Each job runs in the root of the repo, so the agent reads `AGENTS.md` and finds the skill. The agent gets the data folder and the notes language in its order, and the data folder also in `ALEXANDRIA_DATA_DIR`. A data folder outside the repo is added with `--add-dir`.
-- The job "create ticket" also gets the `localPath` of the project with `--add-dir`. It runs in the permission mode `auto`. When the agent needs a decision from you, it makes no ticket and writes the question in the job output.
+- The job "create ticket" also gets the `tracker` of the project in its order, and the `localPath` with `--add-dir`. The UI shows the button only for a project with a `tracker`. It runs in the permission mode `auto`. When the agent needs a decision from you, it makes no ticket and writes the question in the job output.
 - After a successful "add video" job, the server makes a commit only when the data folder is the root of its own git repo (`ui/libraryPublish.ts`). The commit has only the files that the job changed. The server pushes only when the branch has an upstream.
 
 </details>

@@ -13,7 +13,8 @@
         "AGENTS.md",
         "docs/adr/"
       ],
-      "notes": "Special rules for the agent, for example what it must not read or run."
+      "notes": "Special rules for the agent, for example what it must not read or run.",
+      "tracker": "GitHub Issues in owner/my-project"
     }
   ]
 }

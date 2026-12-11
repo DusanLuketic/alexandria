@@ -74,6 +74,7 @@ export const sr = {
   ticket: {
     notInFile: 'Predlog nije pronađen u fajlu.',
     hasTicket: 'Predlog već ima tiket.',
+    noTracker: 'Projekat nema tracker. Dodaj polje tracker u projects.json.',
     rejected: 'Predlog je odbijen. Za njega se ne pravi tiket.',
     done: 'Predlog je urađen. Za njega se ne pravi tiket.',
   },
@@ -207,6 +208,7 @@ export const en: ServerMessages = {
   ticket: {
     notInFile: 'The proposal is not in the file.',
     hasTicket: 'The proposal already has a ticket.',
+    noTracker: 'The project has no tracker. Add the field tracker to projects.json.',
     rejected: 'The proposal is rejected. No ticket is made for it.',
     done: 'The proposal is done. No ticket is made for it.',
   },

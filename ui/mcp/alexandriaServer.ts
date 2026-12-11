@@ -301,7 +301,7 @@ export function createAlexandriaServer(dataRoot: string): McpServer {
     'list_projects',
     {
       title: 'Project list',
-      description: `Returns the projects in ${PROJECTS_FILE}: key, name, repository URL, video areas, local path, description, evidence paths and notes. It also returns the errors in the file.`,
+      description: `Returns the projects in ${PROJECTS_FILE}: key, name, repository URL, video areas, local path, description, evidence paths, notes and ticket tracker. It also returns the errors in the file.`,
       annotations: READ_ONLY,
     },
     async () => {
@@ -335,6 +335,10 @@ export function createAlexandriaServer(dataRoot: string): McpServer {
         description: z.string().optional().describe('A short description of the project for the agent that writes proposals.'),
         evidence: z.array(z.string()).optional().describe('Paths in the repository where the agent first looks for evidence about the state of the project.'),
         notes: z.string().optional().describe('Special rules for the agent, for example what it must not read or run.'),
+        tracker: z
+          .string()
+          .optional()
+          .describe('How the agent makes a ticket for a proposal: the tracker and where, for example "GitHub Issues in owner/repo" or "Linear, team ENG, through the Linear MCP". An empty text removes the tracker, and the project gets no tickets.'),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },

@@ -66,6 +66,10 @@ async function checkProjects(call: Call, callFails: CallFails, libraryCopy: stri
   assert(created.key === 'provera-projekta' && created.url === 'https://github.com/primer/provera-projekta', 'set_project did not make the key and the URL from the SSH address.')
   const renamed = (await call('set_project', { url: 'https://github.com/primer/provera-projekta', name: 'Provera' })).project as Payload
   assert(renamed.name === 'Provera' && JSON.stringify(renamed.areas) === '["ai"]', 'set_project did not keep the fields that were not given.')
+  const tracked = (await call('set_project', { url: 'https://github.com/primer/provera-projekta', tracker: 'Linear, team ENG' })).project as Payload
+  assert(tracked.tracker === 'Linear, team ENG' && tracked.name === 'Provera', 'set_project did not save the tracker.')
+  const untracked = (await call('set_project', { url: 'https://github.com/primer/provera-projekta', tracker: '' })).project as Payload
+  assert(untracked.tracker === '', 'set_project did not remove the tracker.')
   assert(listOf(await call('list_projects'), 'projects').length === listed.length + 1, 'list_projects does not show the new project.')
   assert(listOf(await call('list_proposals', { project: 'provera-projekta' }), 'proposals').length === 0, 'The new project is not in list_proposals.')
   await callFails('set_project', { url: 'not-a-url' })

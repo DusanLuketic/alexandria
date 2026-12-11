@@ -142,7 +142,7 @@ function RejectDialog({
   )
 }
 
-function TicketAction({ proposal }: { proposal: Proposal }) {
+function TicketAction({ proposal, tracker }: { proposal: Proposal; tracker: string }) {
   if (proposal.ticket) {
     const { id, url } = proposal.ticket
     return url ? (
@@ -160,12 +160,12 @@ function TicketAction({ proposal }: { proposal: Proposal }) {
       <span className="text-sm font-medium">{m.proposals.ticket(id)}</span>
     )
   }
-  if (isFinalStatus(proposal.status)) return null
+  if (isFinalStatus(proposal.status) || tracker === '') return null
 
-  if (!import.meta.env.DEV) return <OrderActions order={ticketOrderText(proposal)} copyLabel={m.improvements.createTicket} />
+  if (!import.meta.env.DEV) return <OrderActions order={ticketOrderText(proposal, tracker)} copyLabel={m.improvements.createTicket} />
 
   return (
-    <OrderActions order={ticketOrderText(proposal)} copyLabel={m.improvements.copyOrder}>
+    <OrderActions order={ticketOrderText(proposal, tracker)} copyLabel={m.improvements.copyOrder}>
       <TicketJobButton proposal={proposal} />
     </OrderActions>
   )
@@ -195,6 +195,7 @@ function TicketJobButton({ proposal }: { proposal: Proposal }) {
 
 function ProposalCard({
   proposal,
+  tracker,
   basePath,
   highlighted,
   canEditStatus,
@@ -202,6 +203,7 @@ function ProposalCard({
   onStatusChange,
 }: {
   proposal: Proposal
+  tracker: string
   basePath: string
   highlighted: boolean
   canEditStatus: boolean
@@ -237,7 +239,7 @@ function ProposalCard({
         <p className="mt-2 max-w-[62ch] font-serif text-[1.02rem] leading-relaxed text-muted-foreground">{proposal.benefitReason}</p>
       ) : null}
       <div className="mt-4">
-        <TicketAction proposal={proposal} />
+        <TicketAction proposal={proposal} tracker={tracker} />
       </div>
       <div className="mt-5 flex flex-col gap-5">
         {proposal.decision ? <ProposalField label={m.proposals.fields.decision} markdown={proposal.decision} basePath={basePath} /> : null}
@@ -410,6 +412,7 @@ function ProjectPanel({ project }: { project: ImprovementProject }) {
             <ProposalCard
               key={proposal.id}
               proposal={proposal}
+              tracker={project.tracker}
               basePath={project.path}
               highlighted={proposal.id === highlightedId}
               canEditStatus={import.meta.env.DEV}

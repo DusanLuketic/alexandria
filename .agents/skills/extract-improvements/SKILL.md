@@ -92,18 +92,20 @@ Use this section only when the user asks for a ticket for one proposal. Input: t
 
 1. Find the entry by its title or id in `improvements/<key>.md`. The id is the title as a slug: lower case, no diacritics, and each run of other characters becomes one `-`. If no entry matches, or the entry already has a ticket field (`Tiket` / `Ticket`), stop and say so.
 2. Check that "Current state" is still true: open the evidence paths of the entry. If the project already made the change, make no ticket and report it. Only the user changes the status. When an evidence path does not exist, find the current place and use it in the ticket. When the problem has no current place, make no ticket and report it. Do not change the entry.
-3. Find the project in `projects.json`. The tickets are GitHub issues in the repository `url`. Run `gh` with `--repo <owner>/<repo>` from that URL, so the current folder does not matter. If the repository is not on GitHub, stop and ask the user where the ticket goes.
+3. Find the project in `projects.json` and read its field `tracker`. The field says where the tickets go and how, for example "GitHub Issues in owner/repo" or "Linear, team ENG, through the Linear MCP". Obey it. Use the tool for that tracker that you have in this session: a CLI (`gh`, `glab`, `jira` and others) or an MCP server. When the project has no `tracker`, make no ticket and tell the user to add the field. When no available tool can reach the tracker, make no ticket and report which tool is missing.
 4. Read the ticket rules of the project when they exist: `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` and `docs/agents/writing-style.md` in `localPath`. They give the labels, the status, the sections and the language of a ticket. Obey them. Without them, use no labels and write the ticket in the notes language.
-5. Look for a duplicate: `gh issue list --repo <owner>/<repo> --state open --search "<words>"`, with two different sets of key words. If an open issue has the same result, that issue is the ticket of the entry. Go to step 7.
-6. Make the ticket: `gh issue create --repo <owner>/<repo> --title "<title>" --body-file <file>`. The title starts with the result. The body has these parts:
+5. Look for a duplicate in the tracker: search the open tickets with two different sets of key words. If an open ticket has the same result, that ticket is the ticket of the entry. Go to step 7.
+6. Make the ticket in the tracker. The title starts with the result. The body has these parts:
    - the problem from "Current state", with the evidence paths;
    - the change and its place from "Proposal";
    - the acceptance criteria, each one a check that a test or a person can do;
    - the risk;
    - the source: the name of the proposal file and the titles of the source notes.
    Write the ticket by the writing rules of the notes language, unless the rules of the project set a different style.
-7. Write the ticket field directly after the `Status` line of the entry, in the language of the file: `- **Tiket:** [#<number>](<issue url>)` or `- **Ticket:** [#<number>](<issue url>)`. If the status was proposed (`predlog` / `proposed`), set it to approved (`odobreno` / `approved`). The request for a ticket is the approval. Change nothing else in the entry. From now on, the status follows the GitHub issue. Do not change it by hand. The UI and the MCP tool `sync_proposal_tickets` align it with the issue.
-8. Report the issue number and the link.
+7. Write the ticket field directly after the `Status` line of the entry, in the language of the file: `- **Tiket:** [<ticket id>](<ticket url>)` or `- **Ticket:** [<ticket id>](<ticket url>)`. The ticket id is the id that the tracker shows, for example `#123` or `ENG-42`. If the status was proposed (`predlog` / `proposed`), set it to approved (`odobreno` / `approved`). The request for a ticket is the approval. Change nothing else in the entry.
+   - When the ticket is a GitHub issue, the status follows the issue from now on. Do not change it by hand. The UI and the MCP tool `sync_proposal_tickets` align it with the issue.
+   - For a ticket in a different tracker, the user changes the status by hand.
+8. Report the ticket id and the link.
 
 ## Rules
 

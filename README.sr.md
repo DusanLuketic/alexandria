@@ -33,7 +33,7 @@ Pogledaš odličan video od 40 minuta. Posle nedelju dana pamtiš jednu rečenic
 | ⏱️ **Klik na vreme, skok u video** | Beleška i transkript otvaraju video na toj sekundi. |
 | 🔎 **Pretraga svega** | Beleške, teme, predlozi i celi transkripti. Pritisni <kbd>Ctrl</kbd> <kbd>K</kbd> ili <kbd>/</kbd>. |
 | 🚩 **Radar za marketing** | Svaki video dobija ocenu: `da`, `delimicno` ili `ne`. Prodaja maskirana u tutorijal dobija crveni baner. |
-| 💡 **Ideje za tvoje projekte** | Agent čita beleške i tvoje repoe i piše predloge poboljšanja. Jedan klik pravi GitHub tiket. |
+| 💡 **Ideje za tvoje projekte** | Agent čita beleške i tvoje repoe i piše predloge poboljšanja. Jedan klik pravi tiket u tvom trackeru: GitHub, GitLab, Linear, Jira ili drugom. |
 | 🔌 **MCP server** | Agenti u tvojim drugim projektima mogu da pitaju Alexandriju. |
 | 🌍 **Srpski i engleski** | Interfejs ima izbor jezika. Beleške mogu da budu na oba jezika. |
 | 📱 **PWA za instalaciju** | Instaliraj je kao aplikaciju. Čitaj beleške i bez interneta. |
@@ -48,7 +48,7 @@ flowchart LR
     B --> D["📝 note.md"]
     B --> E["🧠 topics/*.md"]
     D --> F["💡 improvements/*.md"]
-    F --> G["🎫 GitHub tiket"]
+    F --> G["🎫 Tiket u tvom trackeru"]
     C & D & E & F --> H["🖥️ Lokalni interfejs"]
     C & D & E & F --> I["🔌 MCP server"]
 ```
@@ -137,8 +137,9 @@ Opiši svoje projekte u `data/projects.json` (primer: `format/projects.example.j
 | `description` | | Kratak opis projekta za agenta. |
 | `evidence` | | Putanje gde agent prvo gleda. |
 | `notes` | | Posebna pravila, na primer šta agent ne sme da čita ili pokreće. |
+| `tracker` | | Gde i kako agent pravi tikete, tvojim rečima: `GitHub Issues in owner/repo`, `Linear, team ENG, through the Linear MCP`, `Jira project APP`. Bez ovog polja projekat nema tikete. |
 
-Onda pokreni skill **`extract-improvements`** (iz interfejsa ili preko agenta). Skill je u ovom repou: `.agents/skills/` za Codex i `.claude/skills/` za Claude. Skill piše samo predloge. Ti odlučuješ šta postaje tiket. Za tikete treba GitHub CLI `gh`.
+Onda pokreni skill **`extract-improvements`** (iz interfejsa ili preko agenta). Skill je u ovom repou: `.agents/skills/` za Codex i `.claude/skills/` za Claude. Skill piše samo predloge. Ti odlučuješ šta postaje tiket. Agent pravi tiket u `tracker`-u projekta, preko CLI-ja ili MCP servera koji ima za taj tracker. Za GitHub issue status predloga sam prati issue (treba `gh`). Za druge trackere status menjaš ti.
 
 Projekte možeš da menjaš i preko MCP alata `set_project` i `remove_project`.
 
@@ -162,7 +163,7 @@ Projekte možeš da menjaš i preko MCP alata `set_project` i `remove_project`.
 
 - Poslovi „dodaj video“ i „ukloni video“ koriste model Sonnet. Posao „izdvoji predloge“ koristi model Opus sa nivoom razmišljanja `high`. Posao „napravi tiket“ koristi model Opus.
 - Svaki posao radi u korenu repoa, da agent pročita `AGENTS.md` i nađe skill. Agent dobija folder podataka i jezik beleški u nalogu, a folder podataka i u `ALEXANDRIA_DATA_DIR`. Folder podataka van repoa server dodaje sa `--add-dir`.
-- Posao „napravi tiket“ dobija i `localPath` projekta sa `--add-dir`. Radi u režimu dozvola `auto`. Kada agentu treba tvoja odluka, ne pravi tiket i napiše pitanje u izlazu posla.
+- Posao „napravi tiket“ dobija i `tracker` projekta u nalogu, a `localPath` sa `--add-dir`. Interfejs prikazuje dugme samo za projekat sa poljem `tracker`. Radi u režimu dozvola `auto`. Kada agentu treba tvoja odluka, ne pravi tiket i napiše pitanje u izlazu posla.
 - Posle uspešnog posla „dodaj video“ server napravi commit samo kada je folder podataka koren sopstvenog git repoa (`ui/libraryPublish.ts`). Commit ima samo fajlove koje je posao promenio. Server radi push samo kada grana ima upstream.
 
 </details>

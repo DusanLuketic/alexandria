@@ -10,6 +10,7 @@ import { normalizeLines, parseProposalStatus, readProposalFields, scanProject } 
 
 export async function assertProposalNeedsTicket(dataRoot: string, project: string, proposalId: string, language: UiLanguage = DEFAULT_SERVER_LANGUAGE) {
   const messages = serverMessagesFor(language).ticket
+  if (((await configuredProject(dataRoot, project))?.tracker ?? '') === '') throw new RequestError(409, messages.noTracker)
   const projectFile = await resolveProjectFile(path.join(dataRoot, 'improvements'), project, language)
   const lines = normalizeLines(await readFile(projectFile, 'utf8'))
   const block = scanProject(lines).blocks.find((candidate) => candidate.id === proposalId)
