@@ -28,9 +28,9 @@ Pogledaš odličan video od 40 minuta. Posle nedelju dana pamtiš jednu rečenic
 
 [Primer biblioteke](examples/library/INDEX.md) ima dve beleške na engleskom i jednu zajedničku temu o uputstvima za agente koji rade sa kodom. Za pregled ti nisu potrebni Claude Code ni Codex. Obe beleške imaju link do javnog videa i vremenske oznake. Primer je namenjen pregledu beleški i teme.
 
-[![Demo od 30 sekundi prikazuje zajedničku temu, obe beleške i skok na 10:34 u izvornom videu](docs/media/alexandria-demo.gif)](docs/media/alexandria-demo.mp4?raw=true)
+[![Demo od 30 sekundi prikazuje zajedničku temu, obe beleške i skok na 10:34 u izvornom videu](docs/media/alexandria-demo.gif)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
 
-[Pogledaj demo od 30 sekundi s naracijom na engleskom (MP4)](docs/media/alexandria-demo.mp4?raw=true)
+[Preuzmi demo od 30 sekundi s naracijom na engleskom (MP4)](https://raw.githubusercontent.com/DusanLuketic/alexandria/refs/heads/main/docs/media/alexandria-demo.mp4)
 
 Kada instaliraš Git, Node.js i pnpm, pokreni ove komande u novom terminalu:
 
