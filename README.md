@@ -28,6 +28,10 @@ You watch a great 40-minute video. One week later, you remember one sentence. ðŸ
 
 The [sample library](examples/library/INDEX.md) has two video notes with timestamps and one shared topic about instructions for coding agents. You can browse it without installing Claude Code or Codex.
 
+[![30-second demo of the shared topic, both video notes, and a jump to 10:34 in the source video](docs/media/alexandria-demo.gif)](docs/media/alexandria-demo.mp4?raw=true)
+
+[Watch the 30-second demo with English narration (MP4)](docs/media/alexandria-demo.mp4?raw=true)
+
 With Git, Node.js and pnpm installed, run these commands in a new terminal:
 
 ```bash
