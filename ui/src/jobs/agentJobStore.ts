@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { AGENT_JOB_BASE, AGENT_JOB_ROUTES } from '@/content/agentJobApi'
 import { isActiveStatus, type AgentJob, type AgentJobRequest } from '@/content/agentJobs'
+import { parseVideoSettings, type VideoSettings } from '@/content/videoSettings'
 import { localRequestHeaders, m } from '@/i18n'
 
 export interface AgentJobsView {
@@ -70,6 +71,21 @@ async function request(route: string, init?: RequestInit): Promise<Record<string
   const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
   if (!response.ok) throw new Error(typeof record.message === 'string' ? record.message : m.jobs.store.requestFailed)
   return record
+}
+
+export async function loadVideoSettings(signal?: AbortSignal): Promise<VideoSettings> {
+  const response = await request(AGENT_JOB_ROUTES.settings, { signal })
+  const settings = parseVideoSettings(response.settings)
+  if (settings === null) throw new Error(m.jobs.settings.loadFailed)
+  return settings
+}
+
+export async function saveVideoSettings(settings: VideoSettings): Promise<void> {
+  await request(AGENT_JOB_ROUTES.settings, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  })
 }
 
 async function postJob(route: string, body: object): Promise<AgentJob> {

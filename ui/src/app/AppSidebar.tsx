@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { LibraryIcon, LightbulbIcon, SearchIcon, TagsIcon, TextSearchIcon } from 'lucide-react'
+import { LibraryIcon, LightbulbIcon, SearchIcon, SettingsIcon, TagsIcon, TextSearchIcon } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Kbd, KbdGroup } from '@/components/ui/kbd'
 import {
@@ -106,6 +106,16 @@ export function AppSidebar() {
                 </SidebarMenuButton>
                 <SidebarMenuBadge>{activeProposalCount}</SidebarMenuBadge>
               </SidebarMenuItem>
+              {import.meta.env.DEV ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={location.pathname === '/settings'}>
+                    <NavLink to="/settings">
+                      <SettingsIcon />
+                      <span>{m.app.nav.settings}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
               <InstallMenuItem />
             </SidebarMenu>
           </SidebarGroupContent>

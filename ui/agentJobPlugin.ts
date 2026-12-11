@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { accessSync, constants, statSync } from 'node:fs'
-import { readdir, realpath, stat } from 'node:fs/promises'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import { defaultLogPath, runProcess, type RunHandle, type RunResult } from './agentRunner.ts'
 import { claudeFailureReason, claudeWarning, createClaudeStreamFormatter, isClaudeFailureLine } from './claudeStream.ts'
+import { codexFailureReason, createCodexStreamFormatter, isCodexFailureLine } from './codexStream.ts'
 import {
   VIDEO_LIBRARY_PATHS,
   changedLibraryPaths,
@@ -17,14 +18,16 @@ import {
   type GitRunner,
   type PublishOutcome,
 } from './libraryPublish.ts'
-import { readLibrarySettings } from './librarySettingsFile.ts'
+import { readLibrarySettings, saveLibraryVideoSettings } from './librarySettingsFile.ts'
 import { RequestError, assertJsonRequest, assertTrustedRequest, readJsonBody, requestLanguage, sendError, sendJson } from './localEndpoint.ts'
 import { AGENT_JOB_BASE, AGENT_JOB_ROUTES } from './src/content/agentJobApi.ts'
 import { DATA_DIR_ENV, isInsideFolder } from './dataRoot.ts'
 import { readProjectsConfig } from './projectConfigFile.ts'
-import { SETTINGS_FILE } from './src/content/librarySettings.ts'
+import { parseFrontmatter } from './src/content/frontmatter.ts'
+import { SETTINGS_FILE, type LibrarySettings } from './src/content/librarySettings.ts'
 import { PROJECTS_FILE } from './src/content/projectConfig.ts'
 import type { NoteLanguage } from './src/content/vocabulary.ts'
+import { parseVideoSettings } from './src/content/videoSettings.ts'
 import { serverMessagesFor, type ServerMessages } from './src/i18n/messages/server.ts'
 import type { UiLanguage } from './src/i18n/serverLanguage.ts'
 import {
@@ -33,11 +36,15 @@ import {
   jobLabel,
   orderText,
   parseJobRequest,
+  parseYoutubeUrl,
+  VIDEO_AGENTS,
   type AgentJob,
   type AgentJobRequest,
+  type VideoAgent,
 } from './src/content/agentJobs.ts'
 import { assertProposalNeedsTicket, configuredProject, projectFolder } from './ticketJob.ts'
-import { currentWindowsPath, withPath } from './windowsPath.ts'
+import { readVideoFolders } from './videoFiles.ts'
+import { currentWindowsPath, pathVariableValue, withPath } from './windowsPath.ts'
 
 export const JOB_TIME_LIMIT_MS = 45 * 60 * 1000
 export const TAIL_LINES = 200
@@ -89,13 +96,13 @@ function modelArgs({ model, effort }: JobModel): readonly string[] {
   return ['--model', model, ...(effort === undefined ? [] : ['--effort', effort])]
 }
 
-function claudeArgsFor(kind: AgentJobRequest['kind']): readonly string[] {
+function claudeArgsFor(kind: AgentJobRequest['kind'], model = JOB_MODELS[kind].model): readonly string[] {
   const skills = JOB_SKILLS[kind]
   return Object.freeze([
     ...BASE_CLAUDE_ARGS,
     '--permission-mode',
     JOB_PERMISSION_MODES[kind],
-    ...modelArgs(JOB_MODELS[kind]),
+    ...(model === '' ? [] : modelArgs({ ...JOB_MODELS[kind], model })),
     ...(skills.length > 0 ? ['--allowedTools', ...skills.map((skill) => `Skill(${skill})`)] : []),
     '--disallowedTools',
     DISALLOWED_TOOL,
@@ -109,22 +116,41 @@ export const CLAUDE_ARGS: Readonly<Record<AgentJobRequest['kind'], readonly stri
   ticket: claudeArgsFor('ticket'),
 })
 
+const CODEX_VIDEO_ARGS = [
+  '--ask-for-approval', 'never',
+  '-c', 'sandbox_workspace_write.network_access=true',
+  'exec', '--sandbox', 'workspace-write', '--json',
+] as const
+const CODEX_MODEL_ENV = 'ALEXANDRIA_CODEX_MODEL'
+
 const PARENT_SESSION_ENV = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SSE_PORT']
 
-export function resolveClaudeExecutable(searchPath = process.env.PATH ?? ''): string | null {
-  const names = process.platform === 'win32' ? ['claude.exe'] : ['claude']
+interface AgentCommand {
+  command: string
+  args: readonly string[]
+}
+
+function isExecutableFile(candidate: string): boolean {
+  try {
+    if (!statSync(candidate).isFile()) return false
+    if (process.platform !== 'win32') accessSync(candidate, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function resolveAgentCommand(agent: VideoAgent, searchPath: string): AgentCommand | null {
+  const windows = process.platform === 'win32'
+  const name = windows ? `${agent}.exe` : agent
   for (const folder of searchPath.split(path.delimiter)) {
     if (folder.trim() === '' || !path.isAbsolute(folder)) continue
-    for (const name of names) {
-      const candidate = path.join(folder, name)
-      try {
-        if (!statSync(candidate).isFile()) continue
-        if (process.platform !== 'win32') accessSync(candidate, constants.X_OK)
-        return candidate
-      } catch {
-        continue
-      }
-    }
+    const candidate = path.join(folder, name)
+    if (isExecutableFile(candidate)) return { command: candidate, args: [] }
+    if (!windows || agent !== 'codex' || !isExecutableFile(path.join(folder, 'codex.cmd'))) continue
+    const nodeModules = path.basename(folder).toLowerCase() === '.bin' ? path.dirname(folder) : path.join(folder, 'node_modules')
+    const entry = path.join(nodeModules, '@openai', 'codex', 'bin', 'codex.js')
+    if (isExecutableFile(entry)) return { command: process.execPath, args: [entry] }
   }
   return null
 }
@@ -189,6 +215,19 @@ async function verifyOnDisk(dataRoot: string, request: AgentJobRequest, language
       throw new RequestError(404, messages.jobs.topicMissing)
     }
   }
+}
+
+async function hasCompletedVideo(dataRoot: string, url: string): Promise<boolean> {
+  const [{ notes, transcriptPaths }, index] = await Promise.all([
+    readVideoFolders(dataRoot),
+    readFile(path.join(dataRoot, 'INDEX.md'), 'utf8').catch(() => ''),
+  ])
+  for (const [notePath, note] of notes) {
+    const source = parseYoutubeUrl(parseFrontmatter(note).data.url)
+    if (!source.ok || source.value.url !== url || !index.includes(notePath)) continue
+    if (transcriptPaths.has(notePath.replace(/note\.md$/, 'transcript.md'))) return true
+  }
+  return false
 }
 
 function doneMessage(warning: string | null | undefined, messages: ServerMessages): string {
@@ -279,9 +318,17 @@ function dataFolderLine(dataRoot: string): string {
   return `The Alexandria data folder is ${dataRoot}. The paths videos/, topics/, improvements/, INDEX.md, ${PROJECTS_FILE} and ${SETTINGS_FILE} are in this folder.`
 }
 
-async function jobLaunch({ repoRoot, dataRoot }: LibraryRoots, request: AgentJobRequest): Promise<JobLaunch> {
-  const { notesLanguage } = await readLibrarySettings(dataRoot)
+async function jobLaunch({ repoRoot, dataRoot }: LibraryRoots, request: AgentJobRequest, env: NodeJS.ProcessEnv, { notesLanguage, videoProcessing }: LibrarySettings): Promise<JobLaunch> {
   const libraryLines = [dataFolderLine(dataRoot), notesLanguageLine(notesLanguage)]
+  if (request.kind === 'video' && request.agent === 'codex') {
+    const model = videoProcessing.models.codex || env[CODEX_MODEL_ENV]?.trim()
+    const args = model ? [...CODEX_VIDEO_ARGS, '--model', model] : CODEX_VIDEO_ARGS
+    return { cwd: repoRoot, args: [...withExtraFolders(args, repoRoot, [dataRoot]), '-'], context: libraryLines }
+  }
+  if (request.kind === 'video') {
+    const args = claudeArgsFor('video', videoProcessing.models.claude)
+    return { cwd: repoRoot, args: withExtraFolders(args, repoRoot, [dataRoot]), context: libraryLines }
+  }
   if (request.kind !== 'ticket') return { cwd: repoRoot, args: withExtraFolders(CLAUDE_ARGS[request.kind], repoRoot, [dataRoot]), context: libraryLines }
   const project = await configuredProject(dataRoot, request.project)
   const folder = await projectFolder(project)
@@ -296,10 +343,10 @@ async function jobLaunch({ repoRoot, dataRoot }: LibraryRoots, request: AgentJob
 export function agentJobEndpoint(roots: LibraryRoots): Plugin {
   const root = path.resolve(roots.dataRoot)
   const repoRoot = path.resolve(roots.repoRoot)
-  let executable: string | null = null
   const entries = new Map<string, JobEntry>()
   let openGroup: PublishGroup | null = null
   let publishing: Promise<void> = Promise.resolve()
+  let settingsWrites: Promise<void> = Promise.resolve()
 
   const snapshotOf = (entry: JobEntry): AgentJob => ({ ...entry.job, tail: entry.handle ? entry.handle.tail() : entry.job.tail })
 
@@ -367,14 +414,19 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     const language = requestLanguage(request)
     const messages = serverMessagesFor(language)
     assertJsonRequest(request)
-    const parsed = parseJobRequest(await readJsonBody(request), language)
+    const body = await readJsonBody(request)
+    const settings = await readLibrarySettings(root)
+    const parsed = parseJobRequest(body, language, settings.videoProcessing.agent)
     if (!parsed.ok) throw new RequestError(400, parsed.message)
     const jobRequest = parsed.value
     assertCanStart(jobRequest, messages)
     await verifyOnDisk(root, jobRequest, language)
-    if (executable === null) throw new RequestError(500, messages.jobs.cliMissing)
-    const env = { ...(await childEnvironment()), [DATA_DIR_ENV]: root }
-    const launch = await jobLaunch({ repoRoot, dataRoot: root }, jobRequest)
+    const agent = jobRequest.kind === 'video' ? jobRequest.agent : 'claude'
+    const env = await childEnvironment()
+    env[DATA_DIR_ENV] = root
+    const executable = resolveAgentCommand(agent, pathVariableValue(process.env)) ?? resolveAgentCommand(agent, pathVariableValue(env))
+    if (executable === null) throw new RequestError(500, messages.jobs.cliMissing(VIDEO_AGENTS[agent]))
+    const launch = await jobLaunch({ repoRoot, dataRoot: root }, jobRequest, env, settings)
     const git = gitRunner(root, env)
     const published = PUBLISHED_JOB_KINDS.has(jobRequest.kind) && (await isOwnRepository(git, root))
     let baseline = published ? await videoBaseline(git) : undefined
@@ -395,18 +447,26 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
       logPath: defaultLogPath(jobRequest.kind),
     }
     const handle = runProcess({
-      command: executable,
-      args: launch.args,
+      command: executable.command,
+      args: [...executable.args, ...launch.args],
       cwd: launch.cwd,
       stdinText: [orderText(jobRequest), ...launch.context].join('\n\n'),
       timeoutMs: JOB_TIME_LIMIT_MS,
       logPath: job.logPath,
       tailLines: TAIL_LINES,
       env,
-      formatLine: createClaudeStreamFormatter(language),
-      isFailureLine: isClaudeFailureLine,
-      failureReason: (line) => claudeFailureReason(line, language),
-      warningLine: (line) => claudeWarning(line, language),
+      ...(agent === 'codex'
+        ? {
+            formatLine: createCodexStreamFormatter(language),
+            isFailureLine: isCodexFailureLine,
+            failureReason: codexFailureReason,
+          }
+        : {
+            formatLine: createClaudeStreamFormatter(language),
+            isFailureLine: isClaudeFailureLine,
+            failureReason: (line) => claudeFailureReason(line, language),
+            warningLine: (line) => claudeWarning(line, language),
+          }),
     })
     const entry: JobEntry = { job, language, request: jobRequest, handle, outcome: null }
     entries.set(job.id, entry)
@@ -414,7 +474,10 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
       openGroup ??= { before: baseline ?? null, entries: [] }
       openGroup.entries.push(entry)
     }
-    void handle.done.then((result) => {
+    void handle.done.then(async (result) => {
+      if (result.outcome === 'done' && jobRequest.kind === 'video' && jobRequest.agent === 'codex' && !(await hasCompletedVideo(root, jobRequest.url))) {
+        result = { ...result, outcome: 'failed', reason: messages.jobs.incompleteVideo }
+      }
       entry.job = { ...entry.job, tail: handle.tail(), exitCode: result.exitCode, warning: result.warning ?? null }
       entry.handle = null
       entry.outcome = result.outcome
@@ -439,9 +502,26 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
   }
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
-    const messages = serverMessagesFor(requestLanguage(request))
+    const language = requestLanguage(request)
+    const messages = serverMessagesFor(language)
     assertTrustedRequest(request)
     const route = new URL(request.url ?? '/', 'http://localhost').pathname
+    if (route === AGENT_JOB_ROUTES.settings) {
+      if (request.method === 'GET') {
+        const { videoProcessing } = await readLibrarySettings(root)
+        sendJson(response, 200, { ok: true, settings: videoProcessing })
+        return
+      }
+      if (request.method !== 'POST') throw new RequestError(405, messages.videoSettings.invalidMethod)
+      assertJsonRequest(request)
+      const settings = parseVideoSettings(await readJsonBody(request))
+      if (settings === null) throw new RequestError(400, messages.videoSettings.invalidBody)
+      const write = settingsWrites.then(() => saveLibraryVideoSettings(root, settings, language))
+      settingsWrites = write.catch(() => undefined)
+      await write
+      sendJson(response, 200, { ok: true, settings })
+      return
+    }
     if (route === AGENT_JOB_ROUTES.jobs) {
       if (request.method !== 'GET') throw new RequestError(405, messages.request.getOnly)
       sendJson(response, 200, { ok: true, jobs: snapshots() })
@@ -460,8 +540,6 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     name: 'alexandria-agent-job-endpoint',
     apply: 'serve',
     configureServer(server) {
-      executable = resolveClaudeExecutable()
-      if (executable === null) server.config.logger.warn('Alexandria: Claude CLI was not found. Agent jobs will not run.')
       process.once('exit', killRunning)
       server.middlewares.use(AGENT_JOB_BASE, (request, response) => {
         void handle(request, response).catch((error: unknown) =>

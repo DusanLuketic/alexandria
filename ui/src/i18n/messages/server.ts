@@ -2,6 +2,11 @@ import { DEFAULT_SERVER_LANGUAGE, type UiLanguage } from '../serverLanguage.ts'
 import type { Messages } from '../types.ts'
 
 export const sr = {
+  videoSettings: {
+    invalidMethod: 'Dozvoljeni su samo GET i POST.',
+    invalidBody: 'Izaberi podržanog agenta i unesi ispravnu oznaku modela.',
+    invalidFile: 'Ispravi sadržaj fajla settings.json pre čuvanja podešavanja.',
+  },
   request: {
     notTrusted: 'Zahtev nije sa lokalne adrese ni od korisnika tailnet-a.',
     notJson: 'Zahtev mora biti application/json.',
@@ -33,6 +38,7 @@ export const sr = {
     invalidSource: 'Izvor nije ispravan.',
     invalidProposalId: 'Oznaka predloga nije ispravna.',
     invalidKind: 'Vrsta posla nije ispravna.',
+    invalidVideoAgent: 'Izaberi Claude Code ili Codex za obradu videa.',
   },
   jobLabel: {
     video: (id: string) => `Obrada videa ${id}`.trim(),
@@ -87,9 +93,10 @@ export const sr = {
   },
   jobs: {
     videoFolderMissing: 'Folder videa ne postoji.',
+    incompleteVideo: 'Obrada nije završena. Nedostaje beleška, transkript ili unos u indeksu.',
     topicMissing: 'Tema ne postoji.',
     missingJobId: 'Posao nije naveden.',
-    cliMissing: 'Claude CLI nije pronađen na ovom računaru.',
+    cliMissing: (agent: string) => `${agent} CLI nije pronađen. Instaliraj ga i dodaj ga u PATH na računaru koji pokreće Alexandriju.`,
     notRunning: 'Taj posao ne radi.',
     tooMany: (count: number) => `Već radi ${count} agenta. Sačekaj da neki završi ili ga prekini.`,
     removeNeedsIdle: 'Uklanjanje videa radi samo kada nijedan drugi agent ne radi.',
@@ -136,6 +143,11 @@ export const sr = {
 export type ServerMessages = Messages<typeof sr>
 
 export const en: ServerMessages = {
+  videoSettings: {
+    invalidMethod: 'Only GET and POST are allowed.',
+    invalidBody: 'Choose a supported agent and enter a valid model ID.',
+    invalidFile: 'Fix the contents of settings.json before saving settings.',
+  },
   request: {
     notTrusted: 'The request is not from a local address or from a tailnet user.',
     notJson: 'The request must be application/json.',
@@ -167,6 +179,7 @@ export const en: ServerMessages = {
     invalidSource: 'The source is not valid.',
     invalidProposalId: 'The proposal ID is not valid.',
     invalidKind: 'The job type is not valid.',
+    invalidVideoAgent: 'Choose Claude Code or Codex to process the video.',
   },
   jobLabel: {
     video: (id) => `Process video ${id}`.trim(),
@@ -221,9 +234,10 @@ export const en: ServerMessages = {
   },
   jobs: {
     videoFolderMissing: 'The video folder does not exist.',
+    incompleteVideo: 'Video processing did not complete. The note, transcript, or index entry is missing.',
     topicMissing: 'The topic does not exist.',
     missingJobId: 'The job is missing.',
-    cliMissing: 'Claude CLI was not found on this computer.',
+    cliMissing: (agent: string) => `${agent} CLI was not found. Install it and add it to PATH on the computer running Alexandria.`,
     notRunning: 'This job is not running.',
     tooMany: (count) => `${count} agents are already running. Wait until one finishes, or stop one.`,
     removeNeedsIdle: 'You can remove a video only when no other agent is running.',

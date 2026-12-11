@@ -22,7 +22,13 @@ Create the data folder if necessary. For a fresh library, use `format/settings.e
 
 ## 3. Start and check the UI
 
-For the UI's agent jobs, verify that `claude --version` and `claude auth status` succeed in the environment that starts the UI. If Claude requests sign-in, have the user complete `claude auth login`. Record only the outcome of sign-in checks. For video processing, check `yt-dlp --version` and `ffmpeg -version`.
+For **Add video**, verify the selected CLI in the environment that starts the UI. For Claude Code, run `claude --version` and `claude auth status`. For Codex, run `codex --version` and `codex login status`. On Windows, the UI supports `claude.exe`, `codex.exe`, and the official Codex npm installation on `PATH`. If a CLI requests sign-in, have the user complete `claude auth login` or `codex login`. Record only the outcome of sign-in checks. Proposal, removal, and ticket jobs use Claude Code.
+
+In the local UI, open **Settings → Video processing**. Select a provider and a model, then save. Alexandria keeps the default provider and the model for each agent in the library's `settings.json`. The **Add video** dialog can switch providers for a single job.
+
+When you choose the agent default model for Codex, Alexandria uses `ALEXANDRIA_CODEX_MODEL` from the UI process when it is set. Otherwise Codex uses its CLI configuration. Choose a model available to the installed CLI and signed-in account.
+
+Both agents use the repository's [`watch` skill](../.agents/skills/watch/SKILL.md). Check `yt-dlp --version` and `ffmpeg -version` in the selected agent's shell. On Windows, make sure those tools also run within the Codex workspace sandbox if you select Codex. For videos without original-language captions, check that local Whisper is available with `whisper --help`.
 
 A user with Codex can also give video or proposal orders to Codex directly from the Alexandria checkout. Read the [repository rules](../AGENTS.md) for those orders.
 

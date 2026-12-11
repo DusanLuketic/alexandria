@@ -121,6 +121,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts: tailnetHosts,
+    watch: process.platform === 'win32' ? { usePolling: true, interval: 750 } : undefined,
     fs: {
       allow: [repoRoot, dataRoot],
     },

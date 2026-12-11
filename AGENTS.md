@@ -66,7 +66,7 @@ When the user sends a link to a video, do these steps:
 
 1. Read the notes language (section "Notes language").
 2. Look in `INDEX.md` to find if a folder for this video already exists. If it exists, add to the existing files.
-3. Get the transcript and the content of the video. Use the skill `watch` if it is available. Without it, download the captions in the language of the video with `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "<language>-orig,<language>" --sub-format vtt <url>`, and read the title, the channel, the date and the duration with `yt-dlp --dump-json <url>`. When the video has no captions, make the transcript with Whisper.
+3. Invoke the repository skill [`watch`](.agents/skills/watch/SKILL.md) to get the transcript and video evidence. In Claude Code, invoke `/watch` to load its tools. The skill selects original-language captions and uses Whisper when captions are unavailable.
 4. Make the video folder in `videos/`.
 5. Save the transcript in `transcript.md` in the video folder.
 6. Write `note.md` in the video folder, by the template `format/<language>/note.md`. Set the area by the section "Video area". For the finance area, write the section "What we can apply" by the section "Finance note". Set the marketing fields by the section "Marketing rating".

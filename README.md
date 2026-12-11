@@ -98,7 +98,7 @@ Give this prompt to a local coding agent with terminal access.
 
 ### Set up manually
 
-You need **Git**, **Node.js** and **pnpm**. Install **Claude Code** to run agent jobs from the UI.
+You need **Git**, **Node.js** and **pnpm**. Install **Claude Code** or **Codex CLI** to process videos from the local UI. Proposal, removal, and ticket jobs use Claude Code.
 
 ```bash
 git clone https://github.com/DusanLuketic/alexandria.git
@@ -120,7 +120,9 @@ Start the UI:
 pnpm --dir ui dev
 ```
 
-Open **http://localhost:5173**. Click **Add video**, paste a YouTube link, and watch the agent work. 🎉
+Open **http://localhost:5173**. Click **Add video**, paste a YouTube link, and choose Claude Code or Codex. Both agents use the [`watch` skill](.agents/skills/watch/SKILL.md) included in this repository.
+
+Open **Settings → Video processing** to save a default provider and a model for each agent. **Add video** starts with the saved provider and lets you switch agents for the current video.
 
 > [!TIP]
 > Without the UI, send the link to your agent in the repo folder: *"Process this video: https://youtu.be/…"*. The agent reads `AGENTS.md` and does the rest.
@@ -195,7 +197,7 @@ You can also change the projects with the MCP tools `set_project` and `remove_pr
 - It searches the notes, topics, proposals and transcripts.
 - It shows a marketing banner: red for `yes`, yellow for `partial`.
 - It changes the status of a proposal and writes it into the file.
-- It starts agent jobs in the background: add video, extract proposals, remove video and create ticket. The local `claude` CLI runs the job.
+- It starts agent jobs in the background. **Add video** uses the selected local CLI (`claude` or `codex`). Proposal, removal, and ticket jobs use `claude`.
 
 </details>
 

@@ -11,8 +11,16 @@ export function isActiveStatus(status: AgentJobStatus): boolean {
 
 export type ProposalSource = { type: 'all' } | { type: 'video'; folder: string } | { type: 'topic'; topic: string }
 
+export const VIDEO_AGENTS = { claude: 'Claude Code', codex: 'Codex' } as const
+export type VideoAgent = keyof typeof VIDEO_AGENTS
+export const DEFAULT_VIDEO_AGENT: VideoAgent = 'claude'
+
+export function isVideoAgent(value: unknown): value is VideoAgent {
+  return typeof value === 'string' && Object.hasOwn(VIDEO_AGENTS, value)
+}
+
 export type AgentJobRequest =
-  | { kind: 'video'; url: string }
+  | { kind: 'video'; url: string; agent: VideoAgent }
   | { kind: 'proposals'; projects: string[]; source: ProposalSource }
   | { kind: 'remove-video'; folder: string }
   | { kind: 'ticket'; project: string; proposalId: string }
@@ -113,12 +121,15 @@ function parseSource(value: unknown, messages: ServerMessages['jobRequest']): Va
   return fail(messages.invalidSource)
 }
 
-export function parseJobRequest(body: unknown, language: UiLanguage = DEFAULT_SERVER_LANGUAGE): Validation<AgentJobRequest> {
+export function parseJobRequest(body: unknown, language: UiLanguage = DEFAULT_SERVER_LANGUAGE, defaultVideoAgent: VideoAgent = DEFAULT_VIDEO_AGENT): Validation<AgentJobRequest> {
   const messages = serverMessagesFor(language).jobRequest
   if (!isRecord(body)) return fail(serverMessagesFor(language).request.invalidBody)
   if (body.kind === 'video') {
     const video = parseYoutubeUrl(body.url, language)
-    return video.ok ? { ok: true, value: { kind: 'video', url: video.value.url } } : video
+    if (!video.ok) return video
+    const agent = body.agent === undefined ? defaultVideoAgent : body.agent
+    if (!isVideoAgent(agent)) return fail(messages.invalidVideoAgent)
+    return { ok: true, value: { kind: 'video', url: video.value.url, agent } }
   }
   if (body.kind === 'proposals') {
     const projects = parseProjects(body.projects, messages)
@@ -145,7 +156,7 @@ function sourceText(source: ProposalSource): string {
 }
 
 export function videoOrderText(canonicalUrl: string): string {
-  return `Process the video ${canonicalUrl} with the steps in the section "Processing a video" in AGENTS.md.`
+  return `Process the video ${canonicalUrl} with the steps in the section "Processing a video" in AGENTS.md. Use Alexandria's watch skill at .agents/skills/watch/SKILL.md.`
 }
 
 export function proposalsOrderText(projects: string[], source: ProposalSource): string {

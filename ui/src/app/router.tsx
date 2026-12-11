@@ -2,6 +2,7 @@ import { createHashRouter } from 'react-router'
 import { ImprovementsPage } from '@/pages/ImprovementsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { TopicPage } from '@/pages/TopicPage'
 import { TopicsPage } from '@/pages/TopicsPage'
 import { VideosPage } from '@/pages/VideosPage'
@@ -22,6 +23,7 @@ export const router = createHashRouter([
       { path: 'search', element: <SearchPage /> },
       { path: 'improvements', element: <ImprovementsPage /> },
       { path: 'improvements/:project', element: <ImprovementsPage /> },
+      ...(import.meta.env.DEV ? [{ path: 'settings', element: <SettingsPage /> }] : []),
       { path: '*', element: <NotFoundPage /> },
     ],
   },
