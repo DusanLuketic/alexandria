@@ -12,7 +12,13 @@ import { loadVideoSettings, saveVideoSettings } from '@/jobs/agentJobStore'
 const PROVIDERS: Record<VideoAgent, string> = { claude: 'Anthropic · Claude Code', codex: 'OpenAI · Codex' }
 const MODELS: Record<VideoAgent, Record<string, string>> = {
   claude: { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' },
-  codex: { 'gpt-6.2-sol': 'GPT‑6.2 Sol', 'gpt-6.2-astra': 'GPT‑6.2 Astra', 'gpt-6.1-sol': 'GPT‑6.1 Sol', 'gpt-6-luna': 'GPT‑6 Luna' },
+  codex: {
+    'gpt-6.2-sol': 'GPT‑6.2 Sol',
+    'gpt-6.2-astra': 'GPT‑6.2 Astra',
+    'gpt-6.1-sol': 'GPT‑6.1 Sol',
+    'gpt-6.1-terra': 'GPT‑6.1 Terra',
+    'gpt-6-luna': 'GPT‑6 Luna',
+  },
 }
 const DEFAULT_MODEL = '@default'
 const CUSTOM_MODEL = '@custom'
