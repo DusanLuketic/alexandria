@@ -2,10 +2,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import type { Connect, Plugin } from 'vite'
 import { RequestError, assertJsonRequest, assertTrustedRequest, isRecord, readJsonBody, requestLanguage, sendError, sendJson } from './localEndpoint.ts'
+import { PROPOSALS_FOLDER, TICKET_SYNC_COMMIT_MESSAGE, describeCommit, proposalFilePath, statusCommitMessage, type LibraryGit } from './librarySync.ts'
 import { changeProposalStatus, resolveProjectFile } from './proposalStatusChange.ts'
 import { PROPOSAL_STATUS_ENDPOINT, PROPOSAL_SYNC_ENDPOINT, isProposalStatus } from './src/content/proposalBlocks.ts'
 import { serverMessagesFor, type ServerMessages } from './src/i18n/messages/server.ts'
-import { syncProposalTickets } from './ticketSync.ts'
+import { syncProposalTickets, type SyncReport } from './ticketSync.ts'
 
 async function changeStatus(proposalsFolder: string, request: IncomingMessage) {
   const language = requestLanguage(request)
@@ -51,23 +52,38 @@ function postOnly(handle: (request: IncomingMessage) => Promise<object>, fallbac
   }
 }
 
-export function proposalStatusEndpoint(dataRoot: string): Plugin {
+export function proposalStatusEndpoint(dataRoot: string, library: LibraryGit): Plugin {
   const proposalsFolder = path.join(dataRoot, 'improvements')
   return {
     name: 'alexandria-proposal-status-endpoint',
     apply: 'serve',
     configureServer(server) {
+      const logCommit = (message: string | null) => {
+        if (message !== null) server.config.logger.warn(message, { timestamp: true })
+      }
+      const changeAndCommit = (request: IncomingMessage) =>
+        library.exclusive(async () => {
+          const outcome = await changeStatus(proposalsFolder, request)
+          if (outcome.changed) logCommit(describeCommit(await library.commit([proposalFilePath(outcome.project)], statusCommitMessage(outcome))))
+          return outcome
+        })
+      const syncAndCommit = (request: IncomingMessage) =>
+        library.exclusive(async (): Promise<SyncReport> => {
+          const report = await syncTickets(dataRoot, request)
+          if (report.written) logCommit(describeCommit(await library.commit([PROPOSALS_FOLDER], TICKET_SYNC_COMMIT_MESSAGE)))
+          return report
+        })
       server.middlewares.use(
         PROPOSAL_STATUS_ENDPOINT,
         postOnly(
-          (request) => changeStatus(proposalsFolder, request),
+          changeAndCommit,
           (messages) => messages.proposals.saveFailed,
         ),
       )
       server.middlewares.use(
         PROPOSAL_SYNC_ENDPOINT,
         postOnly(
-          (request) => syncTickets(dataRoot, request),
+          syncAndCommit,
           (messages) => messages.proposals.syncFailed,
         ),
       )

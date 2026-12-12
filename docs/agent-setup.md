@@ -20,6 +20,24 @@ Use `data/` in the repository by default. If the user gave another folder, set `
 
 Create the data folder if necessary. For a fresh library, use `format/settings.example.json` to create `settings.json`. Set `notesLanguage` to `sr` or `en` if the user selected a language. Copy the matching `format/<language>/INDEX.md` if the library has no index. Preserve existing library files. Keep the library out of the source repository's commits.
 
+### Use the library on more than one computer
+
+If the user wants the same library on more than one computer, make the data folder the root of its own private git repo with an upstream. Each computer has its own clone of that repo. The UI server then pulls and pushes the library by itself (README, "Agent jobs in detail").
+
+1. On the first computer, run `git init` in the data folder. Create a private remote repository and push the `main` branch with `git push -u origin main`. Do not use the public Alexandria repository.
+2. In the data folder, add a `.gitattributes` file with these lines, so that two computers can add rows and insights at the same time and keep the same line endings:
+
+   ```text
+   * text=auto eol=lf
+   INDEX.md merge=union
+   topics/*.md merge=union
+   ```
+
+3. On each other computer, clone the private repository and set `ALEXANDRIA_DATA_DIR` to the clone, or clone it into `data/` of the checkout.
+4. Keep the `localPath` values in `projects.json` correct on each computer. Put the project checkouts at the same paths on all computers, because all computers share one `projects.json`.
+
+When a pull fails, the server writes a warning in its terminal and tries again later. Resolve the problem in the data folder with git.
+
 ## 3. Start and check the UI
 
 For **Add video**, verify the selected CLI in the environment that starts the UI. For Claude Code, run `claude --version` and `claude auth status`. For Codex, run `codex --version` and `codex login status`. On Windows, the UI supports `claude.exe`, `codex.exe`, and the official Codex npm installation on `PATH`. If a CLI requests sign-in, have the user complete `claude auth login` or `codex login`. Record only the outcome of sign-in checks. Proposal, removal, and ticket jobs use Claude Code.

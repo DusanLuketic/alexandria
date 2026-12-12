@@ -5,10 +5,12 @@ import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { agentJobEndpoint } from './agentJobPlugin.ts'
 import { DATA_FOLDERS, repoRoot, resolveDataRoot, uiRoot } from './dataRoot.ts'
+import { createLibraryGit } from './librarySync.ts'
 import { proposalStatusEndpoint } from './proposalStatusPlugin.ts'
 import { PROJECTS_FILE } from './src/content/projectConfig.ts'
 
 const dataRoot = resolveDataRoot()
+const library = createLibraryGit(dataRoot)
 const contentPaths = [...DATA_FOLDERS.map((folder) => path.join(dataRoot, folder)), path.join(dataRoot, PROJECTS_FILE)]
 
 function watchLibraryContent(): Plugin {
@@ -107,7 +109,7 @@ const pwa = VitePWA({
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), watchLibraryContent(), retireProductionServiceWorker(), proposalStatusEndpoint(dataRoot), agentJobEndpoint({ repoRoot, dataRoot }), pwa],
+  plugins: [react(), tailwindcss(), watchLibraryContent(), retireProductionServiceWorker(), proposalStatusEndpoint(dataRoot, library), agentJobEndpoint({ repoRoot, dataRoot }, library), pwa],
   resolve: {
     alias: {
       '@data': dataRoot,

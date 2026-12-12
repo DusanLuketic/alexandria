@@ -128,7 +128,7 @@ export async function isOwnRepository(git: GitRunner, folder: string): Promise<b
   return path.relative(path.resolve(topLevel.trim()), path.resolve(folder)) === ''
 }
 
-async function hasUpstream(git: GitRunner): Promise<boolean> {
+export async function hasUpstream(git: GitRunner): Promise<boolean> {
   return git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']).then(
     () => true,
     () => false,

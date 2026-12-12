@@ -8,10 +8,8 @@ import { defaultLogPath, runProcess, type RunHandle, type RunResult } from './ag
 import { claudeFailureReason, claudeWarning, createClaudeStreamFormatter, isClaudeFailureLine } from './claudeStream.ts'
 import { codexFailureReason, createCodexStreamFormatter, isCodexFailureLine } from './codexStream.ts'
 import {
-  VIDEO_LIBRARY_PATHS,
   changedLibraryPaths,
   describePublish,
-  gitRunner,
   isOwnRepository,
   publishJobChanges,
   videoCommitMessage,
@@ -19,6 +17,7 @@ import {
   type PublishOutcome,
 } from './libraryPublish.ts'
 import { readLibrarySettings, saveLibraryVideoSettings } from './librarySettingsFile.ts'
+import { describeCommit, describeSync, type LibraryGit } from './librarySync.ts'
 import { RequestError, assertJsonRequest, assertTrustedRequest, readJsonBody, requestLanguage, sendError, sendJson } from './localEndpoint.ts'
 import { AGENT_JOB_BASE, AGENT_JOB_ROUTES } from './src/content/agentJobApi.ts'
 import { DATA_DIR_ENV, isInsideFolder } from './dataRoot.ts'
@@ -49,6 +48,7 @@ import { currentWindowsPath, pathVariableValue, withPath } from './windowsPath.t
 export const JOB_TIME_LIMIT_MS = 45 * 60 * 1000
 export const TAIL_LINES = 200
 export const MAX_RUNNING_JOBS = 3
+export const LIBRARY_SYNC_INTERVAL_MS = 2 * 60 * 1000
 const KEPT_FINISHED_JOBS = 10
 
 type PermissionMode = 'acceptEdits' | 'auto'
@@ -82,8 +82,6 @@ const BASE_CLAUDE_ARGS = [
 ] as const
 
 const DISALLOWED_TOOL = 'PowerShell'
-
-const PUBLISHED_JOB_KINDS: ReadonlySet<AgentJobRequest['kind']> = new Set(['video'])
 
 const JOB_SKILLS: Readonly<Record<AgentJobRequest['kind'], readonly string[]>> = Object.freeze({
   video: Object.freeze(['watch']),
@@ -242,9 +240,16 @@ function endMessage(result: RunResult, messages: ServerMessages): string {
   return result.exitCode === null ? messages.jobs.notStarted : messages.jobs.failed(result.exitCode)
 }
 
-async function publishLibraryChanges(git: GitRunner, before: ReadonlySet<string>, dataRoot: string): Promise<PublishOutcome> {
+export async function jobCommitMessage(dataRoot: string, requests: readonly AgentJobRequest[], paths: readonly string[]): Promise<string> {
+  if (requests.every((request) => request.kind === 'video')) return videoCommitMessage(dataRoot, paths)
+  const labels = requests.map((request) => jobLabel(request))
+  if (labels.length === 1) return `Update the library: ${labels[0]}`
+  return `Update the library after ${labels.length} agent jobs\n\n${labels.map((label) => `- ${label}`).join('\n')}`
+}
+
+async function publishLibraryChanges(git: GitRunner, before: ReadonlySet<string>, dataRoot: string, requests: readonly AgentJobRequest[]): Promise<PublishOutcome> {
   try {
-    return await publishJobChanges(git, before, (paths) => videoCommitMessage(dataRoot, paths), { libraryPaths: VIDEO_LIBRARY_PATHS })
+    return await publishJobChanges(git, before, (paths) => jobCommitMessage(dataRoot, requests, paths))
   } catch (error) {
     return { kind: 'commit-failed', error: error instanceof Error ? error.message : String(error) }
   }
@@ -340,13 +345,28 @@ async function jobLaunch({ repoRoot, dataRoot }: LibraryRoots, request: AgentJob
   return { cwd: repoRoot, args: withExtraFolders(CLAUDE_ARGS.ticket, repoRoot, folders), context: [...libraryLines, ...repositoryLines] }
 }
 
-export function agentJobEndpoint(roots: LibraryRoots): Plugin {
+interface JobSpawn {
+  jobRequest: AgentJobRequest
+  language: UiLanguage
+  messages: ServerMessages
+  executable: AgentCommand
+  launch: JobLaunch
+  env: NodeJS.ProcessEnv
+  agent: VideoAgent
+  git: GitRunner
+  published: boolean
+  baseline: ReadonlySet<string> | null | undefined
+}
+
+export function agentJobEndpoint(roots: LibraryRoots, library: LibraryGit): Plugin {
   const root = path.resolve(roots.dataRoot)
   const repoRoot = path.resolve(roots.repoRoot)
   const entries = new Map<string, JobEntry>()
   let openGroup: PublishGroup | null = null
   let publishing: Promise<void> = Promise.resolve()
-  let settingsWrites: Promise<void> = Promise.resolve()
+  let syncTimer: ReturnType<typeof setInterval> | null = null
+  let logWarning = (message: string) => console.warn(message)
+  let logInfo = (message: string) => console.info(message)
 
   const snapshotOf = (entry: JobEntry): AgentJob => ({ ...entry.job, tail: entry.handle ? entry.handle.tail() : entry.job.tail })
 
@@ -370,10 +390,23 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     if (conflict !== null) throw new RequestError(409, conflict)
   }
 
-  const videoBaseline = async (git: GitRunner): Promise<ReadonlySet<string> | null | undefined> => {
+  const syncWhenIdle = async () => {
+    if (activeEntries().length > 0) return
+    const outcome = await library.sync()
+    const message = describeSync(outcome)
+    if (message === null) return
+    if (outcome.kind === 'failed') logWarning(message)
+    else logInfo(message)
+  }
+
+  const scheduleSync = () => {
+    void library.exclusive(syncWhenIdle).catch(() => undefined)
+  }
+
+  const jobBaseline = async (git: GitRunner): Promise<ReadonlySet<string> | null | undefined> => {
     if (openGroup !== null) return undefined
     await publishing
-    return changedLibraryPaths(git, VIDEO_LIBRARY_PATHS).catch(() => null)
+    return changedLibraryPaths(git).catch(() => null)
   }
 
   const finishEntry = (entry: JobEntry, fields: Partial<AgentJob>) => {
@@ -389,7 +422,11 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     else if (group.entries.some((entry) => entry.outcome !== 'done')) outcome = { kind: 'group-failed' }
     else {
       for (const entry of waiting) entry.job = { ...entry.job, message: serverMessagesFor(entry.language).jobs.committing }
-      outcome = await publishLibraryChanges(git, group.before, root)
+      outcome = await publishLibraryChanges(git, group.before, root, waiting.map((entry) => entry.request))
+      if (outcome.kind === 'push-failed' && runningEntries().length === 0) {
+        const synced = await library.sync()
+        if (synced.kind === 'synced') outcome = { kind: 'pushed', hash: (await git(['rev-parse', '--short', 'HEAD'])).trim(), skipped: outcome.skipped }
+      }
     }
     for (const entry of waiting) {
       const published = describePublish(outcome, entry.language)
@@ -407,7 +444,10 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
       return
     }
     openGroup = null
-    publishing = publishing.then(() => publishGroup(group, git)).catch(() => undefined)
+    publishing = publishing
+      .then(() => library.exclusive(() => publishGroup(group, git)))
+      .catch(() => undefined)
+      .then(scheduleSync)
   }
 
   const startJob = async (request: IncomingMessage) => {
@@ -415,6 +455,7 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     const messages = serverMessagesFor(language)
     assertJsonRequest(request)
     const body = await readJsonBody(request)
+    await library.exclusive(syncWhenIdle)
     const settings = await readLibrarySettings(root)
     const parsed = parseJobRequest(body, language, settings.videoProcessing.agent)
     if (!parsed.ok) throw new RequestError(400, parsed.message)
@@ -427,12 +468,17 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     const executable = resolveAgentCommand(agent, pathVariableValue(process.env)) ?? resolveAgentCommand(agent, pathVariableValue(env))
     if (executable === null) throw new RequestError(500, messages.jobs.cliMissing(VIDEO_AGENTS[agent]))
     const launch = await jobLaunch({ repoRoot, dataRoot: root }, jobRequest, env, settings)
-    const git = gitRunner(root, env)
-    const published = PUBLISHED_JOB_KINDS.has(jobRequest.kind) && (await isOwnRepository(git, root))
-    let baseline = published ? await videoBaseline(git) : undefined
-    while (published && openGroup === null && baseline === undefined) baseline = await videoBaseline(git)
-    assertCanStart(jobRequest, messages)
+    const git = library.git
+    const published = await isOwnRepository(git, root)
+    let baseline = published ? await jobBaseline(git) : undefined
+    while (published && openGroup === null && baseline === undefined) baseline = await jobBaseline(git)
+    return library.exclusive(async () => {
+      assertCanStart(jobRequest, messages)
+      return spawnJob({ jobRequest, language, messages, executable, launch, env, agent, git, published, baseline })
+    })
+  }
 
+  const spawnJob = ({ jobRequest, language, messages, executable, launch, env, agent, git, published, baseline }: JobSpawn): AgentJob => {
     const job: AgentJob = {
       id: randomUUID(),
       kind: jobRequest.kind,
@@ -487,6 +533,7 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
         finishEntry(entry, { status: result.outcome === 'timeout' ? 'failed' : result.outcome, message: endMessage(result, messages) })
       }
       if (published) closeGroupMember(entry, git)
+      else scheduleSync()
     })
     return snapshotOf(entry)
   }
@@ -516,9 +563,11 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
       assertJsonRequest(request)
       const settings = parseVideoSettings(await readJsonBody(request))
       if (settings === null) throw new RequestError(400, messages.videoSettings.invalidBody)
-      const write = settingsWrites.then(() => saveLibraryVideoSettings(root, settings, language))
-      settingsWrites = write.catch(() => undefined)
-      await write
+      await library.exclusive(async () => {
+        await saveLibraryVideoSettings(root, settings, language)
+        const committed = describeCommit(await library.commit([SETTINGS_FILE], 'Change the video processing settings'))
+        if (committed !== null) logWarning(committed)
+      })
       sendJson(response, 200, { ok: true, settings })
       return
     }
@@ -540,6 +589,11 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
     name: 'alexandria-agent-job-endpoint',
     apply: 'serve',
     configureServer(server) {
+      logWarning = (message) => server.config.logger.warn(message, { timestamp: true })
+      logInfo = (message) => server.config.logger.info(message, { timestamp: true })
+      scheduleSync()
+      syncTimer = setInterval(scheduleSync, LIBRARY_SYNC_INTERVAL_MS)
+      syncTimer.unref()
       process.once('exit', killRunning)
       server.middlewares.use(AGENT_JOB_BASE, (request, response) => {
         void handle(request, response).catch((error: unknown) =>
@@ -548,6 +602,7 @@ export function agentJobEndpoint(roots: LibraryRoots): Plugin {
       })
     },
     closeServer() {
+      if (syncTimer !== null) clearInterval(syncTimer)
       killRunning()
       process.off('exit', killRunning)
     },

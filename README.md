@@ -133,7 +133,7 @@ The repo includes the code, the rules, the templates and the sample library. You
 
 - The default is `data/` in the root of the repo. Git ignores it.
 - The variable `ALEXANDRIA_DATA_DIR` gives a different path. A relative path starts at the root of the repo. The UI, the agent jobs and the MCP server read the same variable.
-- 💾 Tip: make the data folder its own **private** git repo. Then the server makes a commit after each "add video" job.
+- 💾 Tip: make the data folder its own **private** git repo. Then the server makes a commit after each change to the library. With an upstream, it also syncs the library, so you can start Alexandria on more than one computer (see "Agent setup", step 2).
 
 ```text
 data/
@@ -207,7 +207,9 @@ You can also change the projects with the MCP tools `set_project` and `remove_pr
 - The jobs "add video" and "remove video" use the model Sonnet. The job "extract proposals" uses the model Opus with the effort level `high`. The job "create ticket" uses the model Opus.
 - Each job runs in the root of the repo, so the agent reads `AGENTS.md` and finds the skill. The agent gets the data folder and the notes language in its order, and the data folder also in `ALEXANDRIA_DATA_DIR`. A data folder outside the repo is added with `--add-dir`.
 - The job "create ticket" also gets the `tracker` of the project in its order, and the `localPath` with `--add-dir`. The UI shows the button only for a project with a `tracker`. It runs in the permission mode `auto`. When the agent needs a decision from you, it makes no ticket and writes the question in the job output.
-- After a successful "add video" job, the server makes a commit only when the data folder is the root of its own git repo (`ui/libraryPublish.ts`). The commit has only the files that the job changed. The server pushes only when the branch has an upstream.
+- After a successful job, the server makes a commit only when the data folder is the root of its own git repo (`ui/libraryPublish.ts`). The commit has only the files that the job changed. The server pushes only when the branch has an upstream.
+- A status change, a ticket sync, a project change and a settings change also make a commit, from the UI and from the MCP server (`ui/librarySync.ts`).
+- With an upstream, the UI server pulls the library (rebase with autostash) when it starts, before each job and every 2 minutes. It pulls only when no job runs, and it pushes the commits that are not sent.
 
 </details>
 
