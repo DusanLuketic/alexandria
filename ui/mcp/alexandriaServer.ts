@@ -2,6 +2,7 @@ import path from 'node:path'
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server'
 import * as z from 'zod'
 import { RequestError } from '../localEndpoint.ts'
+import { PROPOSALS_FOLDER, TICKET_SYNC_COMMIT_MESSAGE, createLibraryGit, describeCommit, proposalFilePath, statusCommitMessage } from '../librarySync.ts'
 import { removeProject, saveProject } from '../projectConfigFile.ts'
 import { changeProposalStatus, listProjectKeys } from '../proposalStatusChange.ts'
 import { syncProposalTickets } from '../ticketSync.ts'
@@ -80,6 +81,12 @@ function unknownVideo(folder: string): CallToolResult {
 export function createAlexandriaServer(dataRoot: string): McpServer {
   const root = path.resolve(dataRoot)
   const snapshot = () => readLibrarySnapshot(root)
+  const library = createLibraryGit(root)
+  const commit = (paths: readonly string[], message: string) =>
+    library.commit(paths, message).then((outcome) => {
+      const problem = describeCommit(outcome)
+      if (problem !== null) console.error(problem)
+    })
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: INSTRUCTIONS })
 
   server.registerTool(
@@ -268,7 +275,12 @@ export function createAlexandriaServer(dataRoot: string): McpServer {
       const status = keyOf(PROPOSAL_STATUS_SPELLINGS, statusText)
       if (status === undefined) return errorResult(`Unknown status "${statusText}".`)
       try {
-        return dataResult(await changeProposalStatus(path.join(root, 'improvements'), { project, id, status, reason: reason ?? '' }))
+        const outcome = await library.exclusive(async () => {
+          const changed = await changeProposalStatus(path.join(root, PROPOSALS_FOLDER), { project, id, status, reason: reason ?? '' })
+          if (changed.changed) await commit([proposalFilePath(changed.project)], statusCommitMessage(changed))
+          return changed
+        })
+        return dataResult(outcome)
       } catch (error) {
         return failure(error, 'The status was not changed.')
       }
@@ -293,7 +305,12 @@ export function createAlexandriaServer(dataRoot: string): McpServer {
     async ({ project, dryRun }) => {
       const keys = await listProjectKeys(path.join(root, 'improvements'))
       if (project !== undefined && !keys.includes(project)) return errorResult(`The project "${project}" does not exist. Projects: ${keys.join(', ')}.`)
-      return dataResult(await syncProposalTickets(root, { projects: project === undefined ? keys : [project], dryRun: dryRun ?? false }))
+      const report = await library.exclusive(async () => {
+        const synced = await syncProposalTickets(root, { projects: project === undefined ? keys : [project], dryRun: dryRun ?? false })
+        if (synced.written) await commit([PROPOSALS_FOLDER], TICKET_SYNC_COMMIT_MESSAGE)
+        return synced
+      })
+      return dataResult(report)
     },
   )
 
@@ -345,7 +362,12 @@ export function createAlexandriaServer(dataRoot: string): McpServer {
     async (input) => {
       try {
         const areas = input.areas?.map((area) => keyOf(AREA_SPELLINGS, area)).filter((area) => area !== undefined)
-        return dataResult(await saveProject(root, { ...input, areas }))
+        const change = await library.exclusive(async () => {
+          const saved = await saveProject(root, { ...input, areas })
+          await commit([PROJECTS_FILE], `${saved.created ? 'Add' : 'Change'} the project ${saved.project.key}`)
+          return saved
+        })
+        return dataResult(change)
       } catch (error) {
         return failure(error, 'The project was not saved.')
       }
@@ -362,7 +384,12 @@ export function createAlexandriaServer(dataRoot: string): McpServer {
     },
     async ({ key }) => {
       try {
-        return dataResult({ removed: await removeProject(root, key) })
+        const removed = await library.exclusive(async () => {
+          const project = await removeProject(root, key)
+          await commit([PROJECTS_FILE], `Remove the project ${project.key}`)
+          return project
+        })
+        return dataResult({ removed })
       } catch (error) {
         return failure(error, 'The project was not removed.')
       }

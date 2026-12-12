@@ -131,7 +131,7 @@ Repo sadrži kod, pravila, šablone i primer biblioteke. Tvoja biblioteka je u p
 
 - Podrazumevani folder je `data/` u korenu repoa. Git ga ignoriše.
 - Promenljiva `ALEXANDRIA_DATA_DIR` daje drugu putanju. Relativna putanja važi od korena repoa. Interfejs, agent poslovi i MCP server čitaju istu promenljivu.
-- 💾 Savet: napravi folder podataka kao poseban **privatni** git repo. Tada server napravi commit posle svakog posla „dodaj video“.
+- 💾 Savet: napravi folder podataka kao poseban **privatni** git repo. Tada server napravi commit posle svake promene biblioteke. Sa upstream-om server i sinhronizuje biblioteku, pa Alexandriju možeš da pokreneš na više računara (vidi „Agent setup“, korak 2).
 
 ```text
 data/
@@ -205,7 +205,9 @@ Projekte možeš da menjaš i preko MCP alata `set_project` i `remove_project`.
 - Poslovi „dodaj video“ i „ukloni video“ koriste model Sonnet. Posao „izdvoji predloge“ koristi model Opus sa nivoom razmišljanja `high`. Posao „napravi tiket“ koristi model Opus.
 - Svaki posao radi u korenu repoa, da agent pročita `AGENTS.md` i nađe skill. Agent dobija folder podataka i jezik beleški u nalogu, a folder podataka i u `ALEXANDRIA_DATA_DIR`. Folder podataka van repoa server dodaje sa `--add-dir`.
 - Posao „napravi tiket“ dobija i `tracker` projekta u nalogu, a `localPath` sa `--add-dir`. Interfejs prikazuje dugme samo za projekat sa poljem `tracker`. Radi u režimu dozvola `auto`. Kada agentu treba tvoja odluka, ne pravi tiket i napiše pitanje u izlazu posla.
-- Posle uspešnog posla „dodaj video“ server napravi commit samo kada je folder podataka koren sopstvenog git repoa (`ui/libraryPublish.ts`). Commit ima samo fajlove koje je posao promenio. Server radi push samo kada grana ima upstream.
+- Posle uspešnog posla server napravi commit samo kada je folder podataka koren sopstvenog git repoa (`ui/libraryPublish.ts`). Commit ima samo fajlove koje je posao promenio. Server radi push samo kada grana ima upstream.
+- Promena statusa, sinhronizacija tiketa, promena projekta i promena podešavanja takođe naprave commit, iz UI-ja i iz MCP servera (`ui/librarySync.ts`).
+- Sa upstream-om UI server povuče biblioteku (rebase sa autostash) kada se pokrene, pre svakog posla i na svaka 2 minuta. Povlači samo kada nijedan posao ne radi, i pošalje commitove koji nisu poslati.
 
 </details>
 
